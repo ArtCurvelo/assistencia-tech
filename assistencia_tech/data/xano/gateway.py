@@ -15,6 +15,7 @@ from ...config import DATA_SOURCE_XANO, Settings
 from ...models import Client, ClientCreate, Equipment, EquipmentCreate, Role, Technician, UserAccount
 from ..errors import (
     AuthenticationError,
+    EmailNotVerifiedError,
     ContractPendingError,
     NotFoundError,
     PermissionDeniedError,
@@ -126,6 +127,9 @@ class XanoAuthProvider(XanoRepository):
         try:
             result = await self._call("auth.login", json={"email": email, "password": password})
         except (PermissionDeniedError, ValidationError, NotFoundError) as error:
+            # O backend só diz "confirme seu e-mail" depois de conferir a senha (add-email-verification).
+            if "Confirme seu e-mail" in (error.user_message or ""):
+                raise EmailNotVerifiedError(detail=error.detail) from None
             raise AuthenticationError(INVALID_CREDENTIALS, detail=error.detail) from None
         user = await self._start_session(result)
         if not user.active:
@@ -150,9 +154,19 @@ class XanoAuthProvider(XanoRepository):
             "No Xano, o autocadastro usa signup_client.", detail="register_client não se aplica com remote_accounts"
         )
 
-    async def signup_client(self, data: ClientCreate, password: str) -> UserAccount:
+    async def signup_client(self, data: ClientCreate, password: str) -> bool:
+        """Cria cliente e conta com o e-mail a confirmar; retorna se o código foi enviado (sem sessão)."""
         result = await self._call("auth.signup_client", json={**mappers.client_payload(data), "password": password})
+        if not isinstance(result, dict) or not result.get("pendente_confirmacao"):
+            raise UnexpectedError(detail="cadastro sem confirmação pendente")
+        return bool(result.get("codigo_enviado"))
+
+    async def confirm_email(self, email: str, code: str) -> UserAccount:
+        result = await self._call("auth.confirm_email", json={"email": email, "codigo": code})
         return await self._start_session(result)
+
+    async def resend_code(self, email: str) -> None:
+        await self._call("auth.resend_code", json={"email": email})
 
     async def list_users(self) -> list[UserAccount]:
         return [mappers.user_from(r) for r in await self._list("users.list")]

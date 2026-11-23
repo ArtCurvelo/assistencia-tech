@@ -1,8 +1,9 @@
 """Envio de avisos ao cliente (mudança add-client-self-service).
 
 O envio acontece depois da operação e nunca a desfaz: qualquer falha vira um
-registro no log. Sem ``BREVO_API_KEY`` e ``ASSISTENCIA_EMAIL_FROM``, ou no modo
-demonstração, o ``NullNotifier`` não envia nada e nenhuma leitura extra é feita.
+registro no log. Sem ``SENDGRID_API_KEY`` e ``ASSISTENCIA_EMAIL_FROM``, ou no modo
+demonstração, o ``NullNotifier`` não envia nada e nenhuma leitura extra é feita
+(add-email-verification: o envio passou do Brevo para o SendGrid).
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from ..models import Client, ServiceOrder
 
 logger = logging.getLogger(__name__)
 
-BREVO_URL = "https://api.brevo.com/v3/smtp/email"
+SENDGRID_URL = "https://api.sendgrid.com/v3/mail/send"
 
 
 class Notifier(Protocol):
@@ -37,8 +38,8 @@ class NullNotifier:
         return False
 
 
-class BrevoNotifier:
-    """E-mail transacional pela API HTTP do Brevo; a chave vem do ambiente, nunca do código."""
+class SendGridNotifier:
+    """E-mail transacional pela API HTTP do SendGrid; a chave vem do ambiente, nunca do código."""
 
     enabled = True
 
@@ -50,22 +51,26 @@ class BrevoNotifier:
         self._timeout = timeout
 
     async def send(self, to_email: str, to_name: str, message: rules.Message) -> bool:
-        payload = {"sender": self._sender, "to": [{"email": to_email, "name": to_name}],
-                   "subject": message.subject, "textContent": message.text}
+        payload = {
+            "personalizations": [{"to": [{"email": to_email, "name": to_name}]}],
+            "from": self._sender,
+            "subject": message.subject,
+            "content": [{"type": "text/plain", "value": message.text}],
+        }
         kwargs = {"transport": self._transport} if self._transport else {"verify": system_ssl_context()}
         async with httpx.AsyncClient(timeout=self._timeout, **kwargs) as client:
-            response = await client.post(BREVO_URL, json=payload,
-                                         headers={"api-key": self._api_key, "accept": "application/json"})
-        if response.status_code >= 400:
+            response = await client.post(SENDGRID_URL, json=payload,
+                                         headers={"Authorization": f"Bearer {self._api_key}"})
+        if response.status_code != 202:
             # Nunca registra a chave nem o destinatário completo.
-            logger.warning("Aviso por e-mail recusado pelo Brevo: HTTP %s", response.status_code)
+            logger.warning("Aviso por e-mail recusado pelo SendGrid: HTTP %s", response.status_code)
             return False
         return True
 
 
 def build_notifier(settings: Settings) -> Notifier:
-    if settings.data_source == DATA_SOURCE_XANO and settings.brevo_api_key and settings.email_from:
-        return BrevoNotifier(settings.brevo_api_key, settings.email_from)
+    if settings.data_source == DATA_SOURCE_XANO and settings.sendgrid_api_key and settings.email_from:
+        return SendGridNotifier(settings.sendgrid_api_key, settings.email_from)
     return NullNotifier()
 
 

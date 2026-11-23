@@ -203,32 +203,32 @@ async def test_email_failure_does_not_undo_the_operation():
     assert saved.status == OrderStatus.DONE
 
 
-async def test_brevo_request_shape():
+async def test_sendgrid_request_shape():
     seen = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
-        seen.update(url=str(request.url), key=request.headers.get("api-key"), body=json.loads(request.content))
-        return httpx.Response(201, json={"messageId": "x"})
+        seen.update(url=str(request.url), auth=request.headers.get("authorization"), body=json.loads(request.content))
+        return httpx.Response(202)
 
-    sender = notify.BrevoNotifier("chave-de-teste", "contato@loja.com.br", transport=httpx.MockTransport(handler))
+    sender = notify.SendGridNotifier("chave-de-teste", "contato@loja.com.br", transport=httpx.MockTransport(handler))
     assert await sender.send("joana@gmail.com", "Joana", notifications.Message("Assunto", "Texto"))
-    assert seen["url"] == "https://api.brevo.com/v3/smtp/email" and seen["key"] == "chave-de-teste"
-    assert seen["body"] == {"sender": {"name": "Assistência TECH", "email": "contato@loja.com.br"},
-                            "to": [{"email": "joana@gmail.com", "name": "Joana"}],
-                            "subject": "Assunto", "textContent": "Texto"}
-    refused = notify.BrevoNotifier("k", "a@b.co", transport=httpx.MockTransport(lambda r: httpx.Response(401)))
+    assert seen["url"] == "https://api.sendgrid.com/v3/mail/send" and seen["auth"] == "Bearer chave-de-teste"
+    assert seen["body"] == {"personalizations": [{"to": [{"email": "joana@gmail.com", "name": "Joana"}]}],
+                            "from": {"name": "Assistência TECH", "email": "contato@loja.com.br"},
+                            "subject": "Assunto", "content": [{"type": "text/plain", "value": "Texto"}]}
+    refused = notify.SendGridNotifier("k", "a@b.co", transport=httpx.MockTransport(lambda r: httpx.Response(401)))
     assert not await refused.send("joana@gmail.com", "Joana", notifications.Message("A", "T"))
 
 
 def test_notifier_only_with_xano_and_full_configuration():
-    full = {"ASSISTENCIA_DATA_SOURCE": "xano", "XANO_BASE_URL": "https://x.invalid", "BREVO_API_KEY": "segredo-123",
+    full = {"ASSISTENCIA_DATA_SOURCE": "xano", "XANO_BASE_URL": "https://x.invalid", "SENDGRID_API_KEY": "segredo-123",
             "ASSISTENCIA_EMAIL_FROM": "contato@loja.com.br", "ASSISTENCIA_STORE_ADDRESS": "Av. Um, 10"}
     settings = load_settings(full)
-    assert isinstance(notify.build_notifier(settings), notify.BrevoNotifier)
+    assert isinstance(notify.build_notifier(settings), notify.SendGridNotifier)
     assert "segredo-123" not in repr(settings)  # a chave não aparece em logs
     assert isinstance(notify.build_notifier(load_settings({**full, "ASSISTENCIA_DATA_SOURCE": "demo"})),
                       notify.NullNotifier)
-    assert isinstance(notify.build_notifier(load_settings({k: v for k, v in full.items() if k != "BREVO_API_KEY"})),
+    assert isinstance(notify.build_notifier(load_settings({k: v for k, v in full.items() if k != "SENDGRID_API_KEY"})),
                       notify.NullNotifier)
     with pytest.raises(ConfigurationError):
         load_settings({**full, "ASSISTENCIA_EMAIL_FROM": "sem arroba"})

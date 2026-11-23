@@ -23,6 +23,6 @@ function "atech_usuario_autorizado" {
       error = "Seu perfil não tem permissão para esta ação."
     }
   }
-  response = $usuario|unset:"password"
+  response = $usuario|unset:"password"|unset:"codigo_hash"|unset:"codigo_expira"|unset:"codigo_tentativas"|unset:"codigo_enviado_em"
   guid = "oRw_8MrRgM3tOiD77Mdw60OJ0Hg"
 }

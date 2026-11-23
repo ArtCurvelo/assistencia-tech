@@ -237,8 +237,12 @@ class Seeder:
                     "phone": f"(11) 9{self.rng.randint(1000, 9999)}-{self.rng.randint(1000, 9999)}"}
             if with_account:
                 password = strong_password()
-                _, principal = await AuthService(self.gw).register_client(
-                    {**form, "password": password, "password_confirm": password})
+                auth = AuthService(self.gw)
+                pending = await auth.register_client({**form, "password": password, "password_confirm": password})
+                if not pending.demo_code:
+                    # No Xano, o código vai para o e-mail (domínio de teste, sem caixa de entrada).
+                    raise SystemExit("Contas de cliente exigem confirmação por e-mail: povoe o portal pela demonstração.")
+                _, principal = await auth.confirm_email(pending.email, pending.demo_code)
                 client_passwords[email] = password
                 client_actors[len(clients)] = Actor(current_backend_token(), principal)
                 clients.append(principal.client_id)

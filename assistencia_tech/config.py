@@ -30,8 +30,8 @@ ENV_RENDER_URL = "RENDER_EXTERNAL_URL"  # definido pelo Render; usado quando o e
 # Autoatendimento e avisos (add-client-self-service)
 ENV_STORE_ADDRESS = "ASSISTENCIA_STORE_ADDRESS"  # endereço da loja exibido a quem vai levar o equipamento
 ENV_STORE_HOURS = "ASSISTENCIA_STORE_HOURS"
-ENV_BREVO_API_KEY = "BREVO_API_KEY"  # chave do serviço de e-mail; só no ambiente, nunca no repositório
-ENV_EMAIL_FROM = "ASSISTENCIA_EMAIL_FROM"  # remetente verificado no Brevo
+ENV_SENDGRID_API_KEY = "SENDGRID_API_KEY"  # chave do SendGrid; só no ambiente, nunca no repositório
+ENV_EMAIL_FROM = "ASSISTENCIA_EMAIL_FROM"  # remetente verificado no SendGrid
 
 DEFAULT_GROUP_AUTH = "assistencia-tech-auth"
 DEFAULT_GROUP_CLIENTE = "assistencia-tech-cliente"
@@ -49,7 +49,7 @@ class Settings:
     public_url: str | None = None
     store_address: str | None = None
     store_hours: str | None = None
-    brevo_api_key: str | None = field(default=None, repr=False)  # nunca aparece em logs
+    sendgrid_api_key: str | None = field(default=None, repr=False)  # nunca aparece em logs
     email_from: str | None = None
 
 
@@ -115,6 +115,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         public_url=_parse_public_url(_clean(env.get(ENV_PUBLIC_URL)) or _clean(env.get(ENV_RENDER_URL))),
         store_address=_clean(env.get(ENV_STORE_ADDRESS)),
         store_hours=_clean(env.get(ENV_STORE_HOURS)),
-        brevo_api_key=_clean(env.get(ENV_BREVO_API_KEY)),
+        sendgrid_api_key=_clean(env.get(ENV_SENDGRID_API_KEY)),
         email_from=_parse_email_from(_clean(env.get(ENV_EMAIL_FROM))),
     )

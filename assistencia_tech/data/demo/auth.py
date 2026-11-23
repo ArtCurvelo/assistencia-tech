@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from ...domain import email_code
+from ...domain.clock import now_brt
+
 from ...domain.passwords import DEFAULT_ITERATIONS, hash_password, verify_password
 from ...models import Client, Role, UserAccount
-from ..errors import AuthenticationError, NotFoundError, ValidationError
+from ..errors import AuthenticationError, EmailNotVerifiedError, NotFoundError, ValidationError
 
 INVALID_CREDENTIALS = "E-mail ou senha inválidos."
 
@@ -20,6 +23,9 @@ class DemoAuthProvider:
     def __init__(self, users: list[UserAccount], *, iterations: int = DEFAULT_ITERATIONS) -> None:
         self.users = list(users)
         self._iterations = iterations
+        # Sem e-mail real na demonstração: o código fica aqui e a tela de confirmação o exibe.
+        self._pending: dict[str, email_code.PendingCode] = {}
+        self.demo_codes: dict[str, str] = {}
 
     def _by_email(self, email: str) -> UserAccount | None:
         wanted = email.strip().casefold()
@@ -32,6 +38,8 @@ class DemoAuthProvider:
             raise AuthenticationError(INVALID_CREDENTIALS)
         if not verify_password(password, user.password_hash) or not user.active:
             raise AuthenticationError(INVALID_CREDENTIALS)
+        if not user.email_verified:
+            raise EmailNotVerifiedError()
         return user
 
     async def get_user(self, user_id: str) -> UserAccount:
@@ -56,9 +64,39 @@ class DemoAuthProvider:
             role=Role.CLIENT,
             password_hash=hash_password(password, iterations=self._iterations),
             client_id=client.id,
+            email_verified=False,
         )
         self.users.append(user)
+        self._send_code(user)
         return user
+
+    def _send_code(self, user: UserAccount) -> bool:
+        code, pending = email_code.issue(user.id, now_brt())
+        self._pending[user.id] = pending
+        self.demo_codes[user.email.casefold()] = code
+        return True
+
+    async def resend_code(self, email: str) -> None:
+        user = self._by_email(email)
+        if user is None or user.email_verified or not user.active:
+            return  # resposta igual, exista a conta ou não
+        email_code.ensure_can_resend(self._pending.get(user.id), now_brt())
+        self._send_code(user)
+
+    async def confirm_email(self, email: str, code: str) -> UserAccount:
+        user = self._by_email(email)
+        if user is None or user.email_verified:
+            raise ValidationError("Não há confirmação pendente para este e-mail.")
+        try:
+            email_code.check(self._pending.get(user.id), user.id, code, now_brt())
+        except email_code.WrongCode as wrong:
+            self._pending[user.id] = wrong.pending
+            raise
+        self._pending.pop(user.id, None)
+        self.demo_codes.pop(user.email.casefold(), None)
+        confirmed = user.model_copy(update={"email_verified": True})
+        self.users = [confirmed if u.id == user.id else u for u in self.users]
+        return confirmed
 
     async def list_users(self) -> list[UserAccount]:
         return list(self.users)

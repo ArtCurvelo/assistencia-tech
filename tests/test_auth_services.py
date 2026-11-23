@@ -128,7 +128,9 @@ async def test_unknown_token_and_logout(auth):
 
 # --------------------------------------------------------------- cadastro
 async def test_register_client_creates_client_and_account(gw, auth):
-    token, principal = await auth.register_client(NEW_CLIENT)
+    pending = await auth.register_client(NEW_CLIENT)
+    assert pending.email == "ana@exemplo.test" and pending.code_sent and len(pending.demo_code) == 6
+    token, principal = await auth.confirm_email(pending.email, pending.demo_code)  # add-email-verification
     assert principal.role == Role.CLIENT and principal.home_path == "/minha-conta"
     client = await ClientService(gw, ADMIN).get(principal.client_id)
     assert client.name == "Ana Costa"

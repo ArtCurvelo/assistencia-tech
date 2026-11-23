@@ -20,6 +20,14 @@ table "user" {
     }
     text? especialidade? filters=trim
     bool ativo?=true
+    // Confirmação do e-mail por código (add-email-verification). Contas existentes: confirmadas.
+    bool email_verificado?=true
+    text? codigo_hash? {
+      sensitive = true
+    }
+    timestamp? codigo_expira?
+    int codigo_tentativas?=0
+    timestamp? codigo_enviado_em?
   }
   index = [
     {type: "primary", field: [{name: "id"}]}

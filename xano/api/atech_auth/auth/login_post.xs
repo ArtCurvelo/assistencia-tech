@@ -28,6 +28,11 @@ query "auth/login" verb=POST {
       error_type = "accessdenied"
       error = "E-mail ou senha inválidos."
     }
+    // Só depois da senha certa, para não revelar quem tem cadastro (add-email-verification).
+    precondition ($usuario.email_verificado != false) {
+      error_type = "inputerror"
+      error = "Confirme seu e-mail com o código enviado antes de entrar."
+    }
     security.create_auth_token {
       table = "user"
       id = $usuario.id

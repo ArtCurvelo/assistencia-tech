@@ -177,7 +177,8 @@ def test_every_operation_has_a_contract_from_the_target():
 def test_only_login_signup_public_lookup_and_public_stats_are_public():
     # Estatísticas públicas (add-public-stats): só contagens agregadas, sem dados pessoais.
     public = {name for name, contract in CONTRACTS.items() if contract.public}
-    assert public == {"auth.login", "auth.signup_client", "portal.public_order", "portal.public_stats"}
+    assert public == {"auth.login", "auth.signup_client", "auth.confirm_email", "auth.resend_code",
+                      "portal.public_order", "portal.public_stats"}
 
 
 def test_require_contract_unknown_operation():

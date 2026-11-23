@@ -17,7 +17,7 @@ from .pages.order_detail import order_detail_page
 from .pages.orders import orders_page
 from .pages.portal import portal_order_page, portal_page
 from .pages.receipt import portal_receipt_page, receipt_page, tracking_link_page
-from .pages.public import access_denied_page, home_page, login_page, not_found_page, register_page, services_page
+from .pages.public import access_denied_page, confirm_email_page, home_page, login_page, not_found_page, register_page, services_page
 from .state.admin import ReportsState, StaffState
 from .state.board import BoardState
 from .state.receipt import PortalReceiptState, ReceiptState, TrackingLinkState
@@ -49,6 +49,8 @@ app = rx.App(
 app.add_page(home_page, route="/", title="Início" + SUFFIX, on_load=HomeState.load_home)
 app.add_page(services_page, route="/servicos", title="Serviços" + SUFFIX, on_load=AppState.load_session)
 app.add_page(login_page, route="/login", title="Entrar" + SUFFIX, on_load=LoginState.load_login)
+app.add_page(confirm_email_page, route="/confirmar-email", title="Confirme seu e-mail" + SUFFIX,
+             on_load=RegisterState.load_confirm)
 app.add_page(register_page, route="/cadastro", title="Criar conta" + SUFFIX, on_load=RegisterState.load_register)
 app.add_page(tracking_link_page, route="/consulta/[codigo]", title="Consulta da ordem" + SUFFIX,
              on_load=TrackingLinkState.load_tracking_link)
