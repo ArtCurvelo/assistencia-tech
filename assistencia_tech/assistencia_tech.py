@@ -45,7 +45,18 @@ SUFFIX = " | Assistência TECH"
 app = rx.App(
     stylesheets=["/style.css"],
     theme=rx.theme(appearance="dark", accent_color="green", radius="medium"),
-    head_components=[rx.el.link(rel="icon", href="/logo.svg", type="image/svg+xml")],
+    head_components=[
+        rx.el.link(rel="icon", href="/logo.svg", type="image/svg+xml"),
+        # App instalável (add-installable-app): manifesto, ícones e service worker.
+        rx.el.link(rel="manifest", href="/manifest.webmanifest"),
+        rx.el.link(rel="apple-touch-icon", href="/icons/apple-touch-icon.png"),
+        rx.el.meta(name="theme-color", content="#030b16"),
+        rx.el.meta(name="apple-mobile-web-app-capable", content="yes"),
+        rx.el.meta(name="mobile-web-app-capable", content="yes"),
+        rx.el.meta(name="apple-mobile-web-app-title", content="Assist. TECH"),
+        rx.el.meta(name="apple-mobile-web-app-status-bar-style", content="black-translucent"),
+        rx.script(src="/pwa.js", defer=True),
+    ],
 )
 
 # Públicas

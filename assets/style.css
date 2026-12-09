@@ -2146,3 +2146,13 @@ textarea:focus-visible,
 .notif-title { font-weight: 600; font-size: 0.9rem; }
 .notif-text { font-size: 0.85rem; color: var(--text-secondary); }
 .notif-empty { padding: 16px 0 4px; }
+
+/* App instalável (add-installable-app) */
+.install-app { border: 1px solid var(--green); color: var(--green); background: var(--green-soft);
+  border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+.install-app:hover, .install-app:focus-visible { background: var(--green); color: #031008; outline: none; }
+.install-app[hidden] { display: none; }
+.install-app-side { margin: 8px 0; width: 100%; }
+@media (display-mode: standalone) {
+  .install-app { display: none !important; }
+}

@@ -20,6 +20,12 @@ ADMIN_NAV = [
 LOGO_SRC = "/logo.svg"
 
 
+def install_app_button(class_name: str = "install-app") -> rx.Component:
+    """Aparece só quando o navegador permite instalar o app (``assets/pwa.js``)."""
+    return rx.el.button("📲 Instalar app", type="button", hidden=True, class_name=class_name,
+                        custom_attrs={"data-install-app": ""}, title="Instalar o Assistência TECH como aplicativo")
+
+
 def logo(class_name: str = "brand-logo", alt: str = "") -> rx.Component:
     """Marca da Assistência TECH: engrenagem com raio (assets/logo.svg)."""
     return rx.image(src=LOGO_SRC, alt=alt, class_name=class_name)
@@ -46,6 +52,7 @@ def public_header() -> rx.Component:
             rx.flex(
                 rx.link("Início", href="/"),
                 rx.link("Serviços", href="/servicos"),
+                install_app_button("install-app install-app-nav"),
                 class_name="public-nav",
                 gap="28px",
                 align="center",
@@ -148,6 +155,7 @@ def _sidebar() -> rx.Component:
                 rx.button("Sair", on_click=AppState.logout, class_name="btn-sm btn-sm-ghost side-logout"),
                 class_name="side-user",
             ),
+            install_app_button("install-app install-app-side"),
             rx.link("← Voltar ao site", href="/", class_name="side-back"),
             id="admin-nav",
             class_name="sidebar-body",
