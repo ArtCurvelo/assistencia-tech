@@ -14,6 +14,8 @@ A entrega tem **5 changes**: 4 funcionalidades e um app instalável. Todas estã
 
 O roteiro da apresentação anterior continua em `ROTEIRO_APRESENTACAO.md`. Este roteiro trata só do que é novo.
 
+**Slides:** https://claude.ai/artifact/St4LPQypqTUPsbrEmHKd9a (13 slides, com notas para quem fala; privados até serem compartilhados no Claude, e baixáveis em PowerPoint ou PDF).
+
 ## Preparação
 
 ### Na véspera (domingo, 13/12)
@@ -51,7 +53,7 @@ Faça tudo no **site publicado**, não no modo demonstração.
    | Outro navegador ou perfil | **Cliente** dono da ordem |
 
 3. Deixe abertos, em cada janela, a ordem escolhida (equipe: `/admin/ordens/OS-…`; cliente: Minha conta → a ordem) e a página **Compras** na janela da atendente.
-4. Em outras abas: o **GitHub** do projeto e a pasta `openspec/changes/archive/` (as changes de `2026-12-09-…`).
+4. Em outras abas: os **slides** (link no topo deste roteiro, abertos no modo de apresentação), o **GitHub** do projeto e a pasta `openspec/changes/archive/` (as changes de `2026-12-09-…`).
 5. Deixe o celular com o app instalado, a tela espelhada ou pronto para mostrar à turma.
 
 > O Xano gratuito aceita 10 requisições a cada 20 segundos. Troque de tela sem pressa. Se aparecer "O serviço está indisponível no momento", espere 10 segundos e repita.
