@@ -18,6 +18,22 @@ O aplicativo SHALL permitir que um cliente entre com o e-mail e a senha da conta
 - **WHEN** o servidor recusa o token salvo
 - **THEN** o app apaga a sessão e volta à tela de entrar
 
+### Requirement: Criação de conta pelo aplicativo
+
+O aplicativo SHALL permitir que um cliente novo crie a conta com nome, CPF, e-mail, telefone e senha, usando o mesmo cadastro público do site. O app MUST conferir antes de enviar as mesmas regras do site (CPF válido, telefone com DDD, senha de 8 caracteres com letra e número, confirmação igual), e o perfil da conta MUST ser definido pelo servidor como cliente, sem escolha pelo app. Ao criar a conta, o cliente SHALL entrar direto em "Minhas ordens".
+
+#### Scenario: Conta criada
+- **WHEN** a pessoa preenche dados válidos e um CPF e e-mail ainda não cadastrados
+- **THEN** a conta de cliente é criada e o app abre "Minhas ordens"
+
+#### Scenario: Dados inválidos
+- **WHEN** o CPF é inválido ou a senha não tem número
+- **THEN** o app mostra o problema e não envia nada ao servidor
+
+#### Scenario: CPF ou e-mail repetido
+- **WHEN** já existe um cliente com o mesmo CPF ou e-mail
+- **THEN** o app mostra a recusa do servidor e não cria a conta
+
 ### Requirement: Ordens do cliente
 
 O aplicativo SHALL listar as ordens do cliente com código, aparelho, situação e previsão de entrega, e mostrar o detalhe de cada uma: problema relatado, diagnóstico, itens e total do orçamento e linha do tempo. Os dados MUST vir do backend a cada abertura ou atualização, que decide quais ordens pertencem ao cliente.

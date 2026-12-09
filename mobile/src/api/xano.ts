@@ -1,6 +1,7 @@
 // Fonte de dados real: os endpoints do portal no Xano, os mesmos que o site usa.
 
 import type { Account, DataSource, Message, Notice, Order, Photo } from "../types";
+import { onlyDigits, type SignupForm } from "../validation";
 import { listOf, messageFrom, noticesFrom, ordersFrom, photoFrom } from "./mappers";
 
 const INSTANCE = "https://x8ki-letl-twmt.n7.xano.io";
@@ -49,6 +50,23 @@ export async function login(email: string, password: string): Promise<string> {
   if (me.role !== "cliente") {
     throw new Error("Este aplicativo é para clientes. A equipe usa o site da assistência.");
   }
+  return token;
+}
+
+/**
+ * Cria o cliente e a conta (o mesmo cadastro do site). O perfil "cliente" é fixado
+ * no servidor; CPF e e-mail repetidos são recusados lá. Devolve o token da nova sessão.
+ */
+export async function signup(f: SignupForm): Promise<string> {
+  const result = await call(`${AUTH}/auth/signup_cliente`, null, post({
+    Nome: f.name.trim(),
+    Cpf: onlyDigits(f.cpf),
+    email: f.email.trim().toLowerCase(),
+    telefone_Aparelho: onlyDigits(f.phone),
+    password: f.password,
+  }));
+  const token = typeof result === "object" && result && "authToken" in result ? String(result.authToken) : "";
+  if (!token) throw new Error("Não foi possível criar a conta.");
   return token;
 }
 

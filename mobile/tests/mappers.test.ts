@@ -73,3 +73,19 @@ test("demonstração aplica as mesmas regras do backend", async () => {
   await demo.markRead();
   assert.ok((await demo.notices()).every((n) => n.read));
 });
+
+test("cadastro usa as mesmas regras do site", async () => {
+  const { isValidCpf, isValidPhone, signupProblem } = await import("../src/validation");
+  assert.equal(isValidCpf("529.982.247-25"), true);
+  assert.equal(isValidCpf("529.982.247-24"), false);
+  assert.equal(isValidCpf("111.111.111-11"), false);
+  assert.equal(isValidPhone("(11) 98765-4321"), true);
+  assert.equal(isValidPhone("(11) 88765-4321"), false);
+  assert.equal(isValidPhone("(01) 3456-7890"), false);
+  assert.equal(isValidPhone("(21) 3456-7890"), true);
+  const ok = { name: "Cliente Teste", cpf: "52998224725", email: "a@b.co", phone: "11987654321", password: "abc12345", confirm: "abc12345" };
+  assert.equal(signupProblem(ok), "");
+  assert.match(signupProblem({ ...ok, password: "abcdefgh", confirm: "abcdefgh" }), /letra e um número/);
+  assert.match(signupProblem({ ...ok, confirm: "abc12346" }), /não conferem/);
+  assert.match(signupProblem({ ...ok, email: "a@b" }), /e-mail/);
+});

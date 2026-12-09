@@ -6,6 +6,7 @@ import { Button, Field, Muted, Notice } from "../ui";
 export function LoginScreen(props: {
   onLogin: (email: string, password: string) => Promise<void>;
   onDemo: () => void;
+  onSignup: () => void;
   message?: string;
 }) {
   const [email, setEmail] = useState("");
@@ -43,8 +44,9 @@ export function LoginScreen(props: {
         <Notice text={error} />
         <Button label="Entrar" onPress={submit} busy={busy} />
         <View style={st.or}>
-          <Muted>Ainda não tem conta? Crie pelo site da assistência.</Muted>
+          <Muted>Ainda não tem conta?</Muted>
         </View>
+        <Button label="Criar conta" kind="outline" onPress={props.onSignup} disabled={busy} />
         <Button label="Ver demonstração" kind="outline" onPress={props.onDemo} disabled={busy} />
         <Muted>A demonstração usa dados fictícios e não envia nada ao servidor.</Muted>
       </ScrollView>

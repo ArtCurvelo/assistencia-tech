@@ -5,11 +5,12 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { DemoSource } from "./src/api/demo";
-import { SessionExpiredError, XanoSource, login } from "./src/api/xano";
+import { SessionExpiredError, XanoSource, login, signup } from "./src/api/xano";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { NoticesScreen } from "./src/screens/NoticesScreen";
 import { OrderScreen } from "./src/screens/OrderScreen";
 import { OrdersScreen } from "./src/screens/OrdersScreen";
+import { SignupScreen } from "./src/screens/SignupScreen";
 import { clearToken, loadToken, saveToken } from "./src/session";
 import { colors } from "./src/theme";
 import type { DataSource, Notice, Order } from "./src/types";
@@ -20,6 +21,7 @@ export default function App() {
   const [booting, setBooting] = useState(true);
   const [source, setSource] = useState<DataSource | null>(null);
   const [loginMessage, setLoginMessage] = useState("");
+  const [signingUp, setSigningUp] = useState(false);
   const [screen, setScreen] = useState<Screen>({ name: "orders" });
   const [name, setName] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
@@ -40,6 +42,7 @@ export default function App() {
     setNotices([]);
     setScreen({ name: "orders" });
     setLoginMessage(message);
+    setSigningUp(false);
   }, [source]);
 
   /** Mensagem para a tela; token recusado encerra a sessão. */
@@ -91,6 +94,24 @@ export default function App() {
     );
   }
 
+  if (!source && signingUp) {
+    return (
+      <SafeAreaView style={st.root}>
+        <StatusBar style="light" />
+        <SignupScreen
+          onBack={() => setSigningUp(false)}
+          onSignup={async (form) => {
+            const token = await signup(form);
+            await saveToken(token);
+            setLoginMessage("");
+            setSigningUp(false);
+            setSource(new XanoSource(token));
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
   if (!source) {
     return (
       <SafeAreaView style={st.root}>
@@ -98,6 +119,7 @@ export default function App() {
         <LoginScreen
           message={loginMessage}
           onDemo={() => setSource(new DemoSource())}
+          onSignup={() => setSigningUp(true)}
           onLogin={async (email, password) => {
             const token = await login(email, password);
             await saveToken(token);

@@ -12,11 +12,12 @@
 - [x] 2.2 Minhas ordens com situação, aparelho e previsão; puxar para atualizar.
 - [x] 2.3 Detalhe: aparelho, linha do tempo, orçamento com aprovar ou recusar com motivo, fotos, conversa e avaliação.
 - [x] 2.4 Avisos com contador, abrir a ordem do aviso e marcar todas como lidas.
+- [x] 2.5 Criar conta pelo app com o cadastro público do site e as mesmas regras de CPF, telefone e senha.
 
 ## 3. Verificação
 
 - [x] 3.1 `tsc --noEmit`, testes da conversão das respostas, telas conferidas no navegador no modo demonstração, `openspec validate --strict`.
-- [ ] 3.2 Abrir no celular pelo Expo Go e entrar com uma conta de cliente real. Pendente: depende do aparelho e da senha do usuário.
+- [ ] 3.2 Abrir no celular pelo Expo Go, criar uma conta e entrar com uma conta de cliente real. Pendente: depende do aparelho e da senha do usuário.
 
 ## Registro de verificação (2026-12-09)
 
@@ -24,3 +25,9 @@
 - **Testes:** `npm test`, 7 de 7 (conversão das respostas do Xano com addons, página de avisos, código da ordem no horário de Brasília, regras do modo demonstração).
 - **Navegador (modo demonstração, 375×812):** entrar vazio é recusado; lista com 4 ordens e sino com 2; recusar sem motivo é bloqueado com o aviso no próprio orçamento; aprovar muda para Em reparo e atualiza a linha do tempo; mensagem enviada aparece e o campo é limpo; abrir um aviso leva à ordem certa e o sino cai para 1; avaliar com 10 mostra "Sua avaliação"; Sair volta à tela de entrar; nenhum erro no console.
 - **Não verificado:** entrada com conta real no Xano e uso no celular pelo Expo Go (exigem a senha de uma conta de cliente e o aparelho).
+
+### Criação de conta (2026-12-09)
+
+- **Testes:** `npm test`, 8 de 8 (novo: CPF, telefone, senha e confirmação com as regras do site).
+- **Navegador (375×812):** "Criar conta" na tela de entrar abre o cadastro; CPF 111.111.111-11 é recusado; senha sem número é recusada; nenhuma chamada ao Xano com dados inválidos; "Já tenho conta" volta; nenhum erro no console.
+- **Não verificado:** a criação de uma conta real no Xano, para não deixar cadastro de teste no banco. O endpoint `auth/signup_cliente` é o mesmo que o site já usa.
