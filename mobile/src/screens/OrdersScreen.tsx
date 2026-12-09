@@ -2,7 +2,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "rea
 import { dateBR } from "../api/mappers";
 import { colors } from "../theme";
 import type { Order } from "../types";
-import { Card, Muted, Notice, StatusPill } from "../ui";
+import { Button, Card, Muted, Notice, StatusPill } from "../ui";
 
 export function OrdersScreen(props: {
   orders: Order[];
@@ -10,6 +10,9 @@ export function OrdersScreen(props: {
   error: string;
   onRefresh: () => void;
   onOpen: (order: Order) => void;
+  onRequest: () => void;
+  onDevices: () => void;
+  onAssistant: () => void;
 }) {
   return (
     <FlatList
@@ -21,6 +24,11 @@ export function OrdersScreen(props: {
       ListHeaderComponent={
         <View style={st.header}>
           <Text style={st.h1}>Minhas ordens</Text>
+          <View style={st.actions}>
+            <View style={st.flex}><Button label="Solicitar serviço" onPress={props.onRequest} /></View>
+            <View style={st.flex}><Button label="Meus aparelhos" kind="outline" onPress={props.onDevices} /></View>
+          </View>
+          <Button label="💬 Tirar dúvidas com o assistente" kind="outline" onPress={props.onAssistant} />
           <Notice text={props.error} />
         </View>
       }
@@ -49,6 +57,8 @@ export function OrdersScreen(props: {
 }
 
 const st = StyleSheet.create({
+  actions: { flexDirection: "row", gap: 10 },
+  flex: { flex: 1 },
   list: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, paddingBottom: 48, maxWidth: 640, width: "100%", alignSelf: "center" },
   header: { gap: 12, marginBottom: 12 },

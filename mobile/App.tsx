@@ -1,5 +1,5 @@
 // Assistência TECH — aplicativo do cliente (change add-mobile-client-app).
-// Navegação simples por estado: entrar → minhas ordens → ordem, e a tela de avisos.
+// Navegação simples por estado: entrar → minhas ordens → ordem; avisos, aparelhos e solicitação de serviço.
 
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
@@ -9,13 +9,22 @@ import { SessionExpiredError, XanoSource, login, signup } from "./src/api/xano";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { NoticesScreen } from "./src/screens/NoticesScreen";
 import { OrderScreen } from "./src/screens/OrderScreen";
+import { AssistantScreen } from "./src/screens/AssistantScreen";
+import { DevicesScreen } from "./src/screens/DevicesScreen";
 import { OrdersScreen } from "./src/screens/OrdersScreen";
+import { RequestScreen } from "./src/screens/RequestScreen";
 import { SignupScreen } from "./src/screens/SignupScreen";
 import { clearToken, loadToken, saveToken } from "./src/session";
 import { colors } from "./src/theme";
-import type { DataSource, Notice, Order } from "./src/types";
+import type { DataSource, Device, Notice, Order } from "./src/types";
 
-type Screen = { name: "orders" } | { name: "order"; order: Order } | { name: "notices" };
+type Screen =
+  | { name: "orders" }
+  | { name: "order"; order: Order }
+  | { name: "notices" }
+  | { name: "devices" }
+  | { name: "request"; deviceId?: number }
+  | { name: "assistant" };
 
 export default function App() {
   const [booting, setBooting] = useState(true);
@@ -26,6 +35,7 @@ export default function App() {
   const [name, setName] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
+  const [devices, setDevices] = useState<Device[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -40,6 +50,7 @@ export default function App() {
     setSource(null);
     setOrders([]);
     setNotices([]);
+    setDevices(null);
     setScreen({ name: "orders" });
     setLoginMessage(message);
     setSigningUp(false);
@@ -78,6 +89,24 @@ export default function App() {
       setError(explain(e));
     }
   }, [source, explain]);
+
+  /** Aparelhos só são buscados quando o cliente abre essas telas (limite de requisições do Xano). */
+  const openDevices = useCallback(async (next: Screen) => {
+    if (!source) return;
+    setError("");
+    if (devices === null) {
+      setLoading(true);
+      try {
+        setDevices(await source.devices());
+      } catch (e) {
+        setError(explain(e));
+        return;
+      } finally {
+        setLoading(false);
+      }
+    }
+    setScreen(next);
+  }, [source, devices, explain]);
 
   useEffect(() => {
     if (!source) return;
@@ -181,7 +210,10 @@ export default function App() {
 
       {screen.name === "orders" && (
         <OrdersScreen orders={orders} loading={loading} error={error} onRefresh={loadOrders}
-          onOpen={(order) => setScreen({ name: "order", order })} />
+          onOpen={(order) => setScreen({ name: "order", order })}
+          onRequest={() => openDevices({ name: "request" })}
+          onDevices={() => openDevices({ name: "devices" })}
+          onAssistant={() => setScreen({ name: "assistant" })} />
       )}
       {screen.name === "order" && (
         <OrderScreen
@@ -193,6 +225,46 @@ export default function App() {
             const list = await loadOrders();
             loadNotices();
             return list.find((o) => o.id === screen.order.id);
+          }}
+        />
+      )}
+      {screen.name === "assistant" && (
+        <AssistantScreen
+          orders={orders}
+          onAction={(a) => {
+            if (a.kind === "request") openDevices({ name: "request" });
+            else if (a.kind === "devices") openDevices({ name: "devices" });
+            else {
+              const order = orders.find((o) => o.id === a.orderId);
+              if (order) setScreen({ name: "order", order });
+            }
+          }}
+        />
+      )}
+      {screen.name === "devices" && (
+        <DevicesScreen
+          devices={devices ?? []}
+          loading={loading}
+          error={error}
+          onRequest={(d) => setScreen({ name: "request", deviceId: d.id })}
+          onAdd={async (d) => {
+            const saved = await source.addDevice(d);
+            setDevices((list) => [...(list ?? []), saved]);
+          }}
+        />
+      )}
+      {screen.name === "request" && (
+        <RequestScreen
+          key={screen.deviceId ?? 0}
+          devices={devices ?? []}
+          deviceId={screen.deviceId}
+          onAddDevice={() => setScreen({ name: "devices" })}
+          onSubmit={async (request) => {
+            const id = await source.requestService(request);
+            const list = await loadOrders();
+            loadNotices();
+            const order = list.find((o) => o.id === id);
+            setScreen(order ? { name: "order", order } : { name: "orders" });
           }}
         />
       )}

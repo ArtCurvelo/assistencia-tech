@@ -8,7 +8,7 @@ O cliente acompanha o conserto pelo celular. O app instalável (add-installable-
 
 - **Novo projeto `mobile/`:** aplicativo em React Native com Expo e TypeScript, para Android e iPhone, que roda no celular pelo Expo Go lendo um QR code.
 - **Mesmo backend:** o app fala direto com os endpoints do portal no Xano, os mesmos que o site usa, sem endpoint novo e sem regra duplicada no aparelho.
-- **Telas do cliente:** entrar; criar conta (o mesmo cadastro público do site); minhas ordens com situação e previsão; detalhe da ordem com aparelho, linha do tempo, orçamento (aprovar ou recusar com motivo), fotos liberadas, conversa com a assistência e avaliação; avisos com contador e "marcar todas como lidas".
+- **Telas do cliente:** entrar; criar conta (o mesmo cadastro público do site); meus aparelhos e solicitar serviço (loja ou coleta por motoboy); assistente automático de dúvidas que encaminha ao atendente; minhas ordens com situação e previsão; detalhe da ordem com aparelho, linha do tempo, orçamento (aprovar ou recusar com motivo), fotos liberadas, conversa com a assistência e avaliação; avisos com contador e "marcar todas como lidas".
 - **Sessão segura:** o token fica no armazenamento seguro do aparelho (Keychain no iPhone, Keystore no Android) e sai ao tocar em "Sair" ou quando o servidor recusa o token.
 - **Modo demonstração:** dados fictícios no próprio app, para apresentar e testar sem internet e sem conta real.
 

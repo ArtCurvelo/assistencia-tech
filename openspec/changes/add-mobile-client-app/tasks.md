@@ -13,6 +13,8 @@
 - [x] 2.3 Detalhe: aparelho, linha do tempo, orçamento com aprovar ou recusar com motivo, fotos, conversa e avaliação.
 - [x] 2.4 Avisos com contador, abrir a ordem do aviso e marcar todas como lidas.
 - [x] 2.5 Criar conta pelo app com o cadastro público do site e as mesmas regras de CPF, telefone e senha.
+- [x] 2.6 Meus aparelhos (listar e cadastrar) e solicitar serviço com levar à loja ou coleta por motoboy.
+- [x] 2.7 Assistente automático com respostas sobre as ordens do cliente e encaminhamento ao atendente.
 
 ## 3. Verificação
 
@@ -31,3 +33,9 @@
 - **Testes:** `npm test`, 8 de 8 (novo: CPF, telefone, senha e confirmação com as regras do site).
 - **Navegador (375×812):** "Criar conta" na tela de entrar abre o cadastro; CPF 111.111.111-11 é recusado; senha sem número é recusada; nenhuma chamada ao Xano com dados inválidos; "Já tenho conta" volta; nenhum erro no console.
 - **Não verificado:** a criação de uma conta real no Xano, para não deixar cadastro de teste no banco. O endpoint `auth/signup_cliente` é o mesmo que o site já usa.
+
+### Aparelhos, solicitação e assistente (2026-12-09)
+
+- **Testes:** `npm test`, 11 de 11 (novos: regras de aparelho e solicitação, conversão do aparelho do Xano, cadastro e solicitação no modo demonstração, respostas do assistente).
+- **Navegador (modo demonstração, 375×812):** "Solicitar serviço", "Meus aparelhos" e o assistente aparecem em "Minhas ordens"; salvar sem tipo é recusado; o aparelho cadastrado aparece com o botão de solicitar; coleta por motoboy sem endereço é recusada; a solicitação cria a OS em "Solicitado" e abre a ordem com a coleta na linha do tempo; o assistente mostra o orçamento de R$ 600,00 com o botão que abre a ordem certa e encaminha o pedido de atendente; nenhum erro no console.
+- **Não verificado:** cadastro de aparelho e solicitação com conta real no Xano, para não criar dados de teste no banco. Os endpoints `portal/equipamentos` e `portal/solicitacao` são os mesmos que o site já usa.

@@ -1,7 +1,7 @@
 // Conversão das respostas do Xano (nomes em português, datas em ms) para os tipos do app.
 // Mesmas regras de assistencia_tech/data/xano/mappers.py.
 
-import type { HistoryEvent, Message, Notice, Order, OrderItem, Photo, Rating, Status } from "../types";
+import type { Device, HistoryEvent, Message, Notice, Order, OrderItem, Photo, Rating, Status } from "../types";
 import { STATUS_LABEL } from "../types";
 
 type Rec = Record<string, unknown>;
@@ -54,6 +54,17 @@ function item(r: Rec): OrderItem {
 function rating(v: unknown): Rating | null {
   if (!isRec(v) || v.nota === null || v.nota === undefined) return null;
   return { score: num(v.nota), comment: text(v.comentario) };
+}
+
+export function deviceFrom(r: Rec): Device {
+  return {
+    id: num(r.id),
+    kind: text(r.aparelho),
+    brand: text(r.marca),
+    model: text(r.modelo),
+    serial: text(r.numero_serie),
+    notes: text(r.observacoes),
+  };
 }
 
 function device(v: unknown): string {

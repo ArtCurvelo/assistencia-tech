@@ -1,8 +1,8 @@
 // Fonte de dados real: os endpoints do portal no Xano, os mesmos que o site usa.
 
-import type { Account, DataSource, Message, Notice, Order, Photo } from "../types";
+import type { Account, DataSource, Device, Message, NewDevice, Notice, Order, Photo, ServiceRequest } from "../types";
 import { onlyDigits, type SignupForm } from "../validation";
-import { listOf, messageFrom, noticesFrom, ordersFrom, photoFrom } from "./mappers";
+import { deviceFrom, listOf, messageFrom, noticesFrom, ordersFrom, photoFrom } from "./mappers";
 
 const INSTANCE = "https://x8ki-letl-twmt.n7.xano.io";
 const AUTH = `${INSTANCE}/api:assistencia-tech-auth`;
@@ -70,6 +70,8 @@ export async function signup(f: SignupForm): Promise<string> {
   return token;
 }
 
+const deviceLabelKey = (d: Device) => `${d.kind} ${d.brand} ${d.model}`.toLocaleLowerCase("pt-BR");
+
 export class XanoSource implements DataSource {
   readonly demo = false;
 
@@ -114,5 +116,35 @@ export class XanoSource implements DataSource {
 
   async markRead(noticeId?: number): Promise<void> {
     await call(`${AUTH}/notificacoes/lidas`, this.token, post(noticeId ? { notificacao_id: noticeId } : {}));
+  }
+
+  async devices(): Promise<Device[]> {
+    const list = listOf(await call(`${OS}/portal/equipamentos`, this.token), deviceFrom);
+    return list.sort((a, b) => deviceLabelKey(a).localeCompare(deviceLabelKey(b), "pt-BR"));
+  }
+
+  async addDevice(d: NewDevice): Promise<Device> {
+    const r = await call(`${OS}/portal/equipamentos`, this.token, post({
+      aparelho: d.kind,
+      marca: d.brand.trim(),
+      modelo: d.model.trim(),
+      numero_serie: d.serial.trim() || null,
+      observacoes: d.notes.trim() || null,
+    }));
+    return listOf([r], deviceFrom)[0];
+  }
+
+  async requestService(r: ServiceRequest): Promise<number> {
+    const courier = r.delivery === "motoboy";
+    const result = await call(`${OS}/portal/solicitacao`, this.token, post({
+      item_cliente_id: r.deviceId,
+      descricao_problema: r.problem.trim(),
+      entrega_modo: r.delivery,
+      coleta_endereco: courier ? r.address.trim().replace(/\s+/g, " ") : null,
+      coleta_periodo: courier ? r.period : null,
+    }));
+    const id = typeof result === "object" && result && "id" in result ? Number(result.id) : 0;
+    if (!id) throw new Error("Não foi possível abrir a solicitação.");
+    return id;
   }
 }

@@ -89,3 +89,52 @@ test("cadastro usa as mesmas regras do site", async () => {
   assert.match(signupProblem({ ...ok, confirm: "abc12346" }), /não conferem/);
   assert.match(signupProblem({ ...ok, email: "a@b" }), /e-mail/);
 });
+
+test("aparelho e solicitação seguem as regras do site", async () => {
+  const { deviceProblem, requestProblem } = await import("../src/validation");
+  const { deviceFrom } = await import("../src/api/mappers");
+  assert.match(deviceProblem({ kind: "Geladeira", brand: "X", model: "Y", serial: "", notes: "" }), /tipo/);
+  assert.match(deviceProblem({ kind: "Celular", brand: " ", model: "A54", serial: "", notes: "" }), /marca e o modelo/);
+  assert.equal(deviceProblem({ kind: "Celular", brand: "Samsung", model: "A54", serial: "", notes: "" }), "");
+  const base = { deviceId: 1, problem: "Não liga", delivery: "loja" as const, address: "", period: "" };
+  assert.equal(requestProblem(base), "");
+  assert.match(requestProblem({ ...base, problem: "  " }), /Descreva/);
+  assert.match(requestProblem({ ...base, delivery: "motoboy" }), /endereço/);
+  assert.match(requestProblem({ ...base, delivery: "motoboy", address: "x".repeat(201), period: "Tarde" }), /200/);
+  assert.match(requestProblem({ ...base, delivery: "motoboy", address: "Rua A, 1", period: "Madrugada" }), /período/);
+  assert.equal(requestProblem({ ...base, delivery: "motoboy", address: "Rua A, 1", period: "Tarde" }), "");
+  assert.deepEqual(deviceFrom({ id: 7, aparelho: "Celular", marca: "Moto", modelo: "G84", numero_serie: null, observacoes: " capa " }),
+    { id: 7, kind: "Celular", brand: "Moto", model: "G84", serial: "", notes: "capa" });
+});
+
+test("demonstração: cadastrar aparelho e solicitar serviço", async () => {
+  const demo = new DemoSource();
+  const d = await demo.addDevice({ kind: "Celular", brand: "Motorola", model: "G84", serial: "ABC1", notes: "" });
+  await assert.rejects(demo.addDevice({ kind: "Celular", brand: "Motorola", model: "G84", serial: "ABC1", notes: "" }), /série/);
+  await assert.rejects(demo.requestService({ deviceId: 9999, problem: "x", delivery: "loja", address: "", period: "" }), /não encontrado/);
+  const id = await demo.requestService({ deviceId: d.id, problem: "Tela quebrada", delivery: "motoboy", address: "Rua A, 1", period: "Manhã" });
+  const [first] = await demo.orders();
+  assert.equal(first.id, id);
+  assert.equal(first.status, "solicitado");
+  assert.equal(first.device, "Celular · Motorola · G84");
+  assert.match(first.history[0].description, /motoboy/);
+});
+
+test("assistente responde com as ordens do cliente e encaminha ao atendente", async () => {
+  const { answer, normalize } = await import("../src/assistant");
+  const orders = await new DemoSource().orders();
+  assert.equal(normalize("  Orçamento  Já! "), "orcamento ja!");
+  const budget = answer("Tem orçamento para aprovar?", orders);
+  assert.match(budget.text, /OS-\d{4}-00125: R\$\s?600,00/);
+  assert.deepEqual(budget.actions.map((a) => a.kind), ["open"]);
+  assert.match(answer("Quando fica pronto?", orders).text, /00118: previsão \d{2}\/\d{2}\/\d{4}/);
+  assert.match(answer("como está meu conserto", orders).text, /Em reparo/);
+  assert.equal(answer("Quero pedir um conserto", orders).actions[0].kind, "request");
+  const human = answer("quero falar com um atendente", orders);
+  assert.match(human.text, /Fale com a assistência/);
+  assert.ok(human.actions.length > 0 && human.actions.every((a) => a.kind === "open"));
+  assert.match(answer("foi tudo bem?", orders).text, /Não entendi/); // "foi" não é cumprimento
+  assert.match(answer("oi", orders).text, /Sou o assistente/);
+  assert.match(answer("quanto devo pagar?", orders).text, /PIX/);
+  assert.equal(answer("como está meu conserto", []).actions[0].kind, "request");
+});

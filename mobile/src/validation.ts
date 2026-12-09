@@ -1,6 +1,8 @@
 // Regras do cadastro, iguais às do site (assistencia_tech/domain/validators.py e passwords.py).
 // O Xano confere de novo: aqui é só para avisar o cliente antes de enviar.
 
+import { DEVICE_KINDS, PICKUP_PERIODS, type NewDevice, type ServiceRequest } from "./types";
+
 export type SignupForm = {
   name: string;
   cpf: string;
@@ -47,5 +49,27 @@ export function signupProblem(f: SignupForm): string {
   if (!isValidPhone(f.phone)) return "Informe um telefone válido com DDD.";
   if (!isValidPassword(f.password)) return PASSWORD_RULE;
   if (f.password !== f.confirm) return "As senhas não conferem.";
+  return "";
+}
+
+// Aparelho e solicitação: as mesmas regras do site (EquipmentCreate e service_request.py).
+
+export const MAX_ADDRESS = 200;
+
+export function deviceProblem(d: NewDevice): string {
+  if (!(DEVICE_KINDS as readonly string[]).includes(d.kind)) return "Escolha o tipo do aparelho.";
+  if (!d.brand.trim() || !d.model.trim()) return "Preencha a marca e o modelo do aparelho.";
+  return "";
+}
+
+export function requestProblem(r: ServiceRequest): string {
+  if (!r.deviceId) return "Escolha um dos seus aparelhos.";
+  if (!r.problem.trim()) return "Descreva o problema do aparelho.";
+  if (r.delivery === "motoboy") {
+    const address = r.address.trim().replace(/\s+/g, " ");
+    if (!address) return "Informe o endereço de coleta para o motoboy.";
+    if (address.length > MAX_ADDRESS) return `O endereço de coleta deve ter no máximo ${MAX_ADDRESS} caracteres.`;
+    if (!(PICKUP_PERIODS as readonly string[]).includes(r.period)) return "Escolha o período da coleta: Manhã, Tarde ou Noite.";
+  }
   return "";
 }

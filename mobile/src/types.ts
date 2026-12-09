@@ -81,6 +81,32 @@ export interface Notice {
   at: Date;
 }
 
+export const DEVICE_KINDS = ["Computador", "Notebook", "Console", "Celular", "Tablet", "Outro"] as const;
+export const PICKUP_PERIODS = ["Manhã", "Tarde", "Noite"] as const;
+
+export interface NewDevice {
+  kind: string;
+  brand: string;
+  model: string;
+  serial: string;
+  notes: string;
+}
+
+export interface Device extends NewDevice {
+  id: number;
+}
+
+export const deviceLabel = (d: NewDevice) => [d.kind, d.brand, d.model].filter(Boolean).join(" · ");
+
+/** Pedido de atendimento: levar à loja ou coleta por motoboy (endereço e período só na coleta). */
+export interface ServiceRequest {
+  deviceId: number;
+  problem: string;
+  delivery: "loja" | "motoboy";
+  address: string;
+  period: string;
+}
+
 export interface Account {
   name: string;
   email: string;
@@ -98,4 +124,8 @@ export interface DataSource {
   send(orderId: number, text: string): Promise<Message>;
   notices(): Promise<Notice[]>;
   markRead(noticeId?: number): Promise<void>;
+  devices(): Promise<Device[]>;
+  addDevice(device: NewDevice): Promise<Device>;
+  /** Abre a ordem em "Solicitado" e devolve o id dela. */
+  requestService(request: ServiceRequest): Promise<number>;
 }

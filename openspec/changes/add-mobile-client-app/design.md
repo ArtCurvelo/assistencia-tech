@@ -23,3 +23,7 @@ Um botão na tela de entrar troca a fonte de dados por uma em memória com uma c
 ## D6. Sem consultas repetidas
 
 Como no site, os avisos e a conversa atualizam ao abrir a tela e ao puxar para baixo, sem consultar o servidor a cada poucos segundos, por causa do limite de 10 requisições a cada 20 segundos do Xano gratuito.
+
+### D7. Assistente por regras, não por IA
+
+O assistente responde com regras simples sobre as ordens que o app já carregou. Assim não há custo por uso, nenhuma chave de API no app nem no Xano, e nenhuma pergunta do cliente sai do aparelho. Uma IA ficaria para depois, com a chave guardada no Xano. Para falar com uma pessoa, o assistente usa a conversa da ordem, que já existe e avisa a equipe pelo sino.

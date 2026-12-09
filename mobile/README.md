@@ -1,6 +1,6 @@
 # Assistência TECH — aplicativo do cliente
 
-Aplicativo nativo (React Native com Expo e TypeScript) para o cliente acompanhar as ordens: criar conta ou entrar com a conta do portal, ver as ordens, aprovar ou recusar o orçamento, ver as fotos liberadas, conversar com a assistência, avaliar e ver os avisos. Mudança do OpenSpec: `add-mobile-client-app`.
+Aplicativo nativo (React Native com Expo e TypeScript) para o cliente acompanhar as ordens: criar conta ou entrar com a conta do portal, cadastrar aparelhos, solicitar serviço (na loja ou por motoboy), tirar dúvidas com o assistente automático, ver as ordens, aprovar ou recusar o orçamento, ver as fotos liberadas, conversar com a assistência, avaliar e ver os avisos. Mudança do OpenSpec: `add-mobile-client-app`.
 
 Ele usa os mesmos endpoints do portal no Xano que o site usa; as regras continuam no backend.
 
@@ -40,6 +40,7 @@ npm test
 | `src/api/mappers.ts` | Conversão das respostas do Xano para os tipos do app |
 | `src/api/demo.ts` | Modo demonstração, com as mesmas regras do backend |
 | `src/session.ts` | Token no armazenamento seguro do aparelho |
-| `src/validation.ts` | Regras do cadastro (CPF, telefone, senha), iguais às do site |
-| `src/screens/` | Entrar, Criar conta, Minhas ordens, Ordem e Avisos |
+| `src/validation.ts` | Regras do cadastro, do aparelho e da solicitação, iguais às do site |
+| `src/assistant.ts` | Assistente automático: respostas por regras com as ordens do cliente |
+| `src/screens/` | Entrar, Criar conta, Minhas ordens, Ordem, Avisos, Meus aparelhos, Solicitar serviço e Assistente |
 | `tests/` | Testes da conversão e do modo demonstração |

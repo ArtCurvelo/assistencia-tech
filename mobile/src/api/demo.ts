@@ -1,7 +1,9 @@
 // Modo demonstração: uma cliente e ordens fictícias em memória, com as mesmas regras
 // que o backend aplica. Nada é enviado ao servidor.
 
-import type { Account, DataSource, Message, Notice, Order, Photo } from "../types";
+import type { Account, DataSource, Device, Message, NewDevice, Notice, Order, Photo, ServiceRequest } from "../types";
+import { deviceLabel } from "../types";
+import { deviceProblem, requestProblem } from "../validation";
 import { orderCode } from "./mappers";
 
 const day = 24 * 60 * 60 * 1000;
@@ -101,7 +103,13 @@ function seed() {
     { id: 2, title: `Orçamento da ${orders[0].code}`, text: "Sua ordem aguarda a aprovação do orçamento.", read: false, orderCode: orders[0].code, at: ago(1) },
     { id: 1, title: `Nova mensagem na ${orders[1].code}`, text: "Carlos (Técnico) escreveu.", read: false, orderCode: orders[1].code, at: ago(1, 2) },
   ];
-  return { orders, photos, messages, notices };
+  const devices: Device[] = [
+    { id: 1, kind: "Notebook", brand: "Dell", model: "Inspiron 15 3520", serial: "", notes: "" },
+    { id: 2, kind: "Celular", brand: "Samsung", model: "Galaxy S23", serial: "", notes: "" },
+    { id: 3, kind: "Console", brand: "Sony", model: "PlayStation 5", serial: "", notes: "" },
+    { id: 4, kind: "Tablet", brand: "Apple", model: "iPad 9", serial: "", notes: "" },
+  ];
+  return { orders, photos, messages, notices, devices };
 }
 
 const wait = () => new Promise((r) => setTimeout(r, 250));
@@ -179,5 +187,39 @@ export class DemoSource implements DataSource {
 
   async markRead(noticeId?: number): Promise<void> {
     for (const n of this.data.notices) if (noticeId === undefined || n.id === noticeId) n.read = true;
+  }
+
+  async devices(): Promise<Device[]> {
+    await wait();
+    return copy(this.data.devices);
+  }
+
+  async addDevice(d: NewDevice): Promise<Device> {
+    await wait();
+    const problem = deviceProblem(d);
+    if (problem) throw new Error(problem);
+    const serial = d.serial.trim();
+    if (serial && this.data.devices.some((x) => x.serial === serial)) throw new Error("Este número de série já está cadastrado.");
+    const device: Device = { id: this.nextId++, kind: d.kind, brand: d.brand.trim(), model: d.model.trim(), serial, notes: d.notes.trim() };
+    this.data.devices.push(device);
+    return copy(device);
+  }
+
+  async requestService(r: ServiceRequest): Promise<number> {
+    await wait();
+    const problem = requestProblem(r);
+    if (problem) throw new Error(problem);
+    const device = this.data.devices.find((x) => x.id === r.deviceId);
+    if (!device) throw new Error("Equipamento não encontrado.");
+    const id = Math.max(...this.data.orders.map((o) => o.id)) + 1;
+    const now = new Date();
+    const delivery = r.delivery === "motoboy" ? `Coleta por motoboy, ${r.period.toLowerCase()}` : "Levar à loja";
+    this.data.orders.unshift(order(id, now, {
+      status: "solicitado",
+      device: deviceLabel(device),
+      problem: r.problem.trim(),
+      history: [{ at: now, author: "Marina (Cliente)", description: `Atendimento solicitado pelo cliente (${delivery}). Problema relatado: ${r.problem.trim()}` }],
+    }));
+    return id;
   }
 }

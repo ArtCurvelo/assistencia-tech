@@ -34,6 +34,38 @@ O aplicativo SHALL permitir que um cliente novo crie a conta com nome, CPF, e-ma
 - **WHEN** já existe um cliente com o mesmo CPF ou e-mail
 - **THEN** o app mostra a recusa do servidor e não cria a conta
 
+### Requirement: Aparelhos e solicitação de serviço pelo aplicativo
+
+O aplicativo SHALL permitir que o cliente cadastre os próprios aparelhos e peça atendimento para um deles, levando à loja ou com coleta por motoboy. O app MUST usar os mesmos endpoints do portal, em que o cliente vem do token e nunca da requisição. A ordem SHALL nascer em "Solicitado". Os aparelhos MUST ser buscados só quando o cliente abre essas telas.
+
+#### Scenario: Cadastrar aparelho
+- **WHEN** o cliente escolhe o tipo e informa marca e modelo
+- **THEN** o aparelho aparece em "Meus aparelhos", com o botão para solicitar serviço
+
+#### Scenario: Pedir coleta por motoboy
+- **WHEN** o cliente escolhe a coleta por motoboy sem informar o endereço
+- **THEN** o app pede o endereço e não envia a solicitação; com endereço de até 200 caracteres e período (manhã, tarde ou noite), o pedido segue
+
+#### Scenario: Solicitação enviada
+- **WHEN** o cliente envia a solicitação com dados válidos
+- **THEN** a ordem é criada em "Solicitado", a equipe recebe o aviso e o app abre a ordem nova
+
+### Requirement: Assistente automático
+
+O aplicativo SHALL ter um assistente que responde por regras, sem IA e sem chave de API, com as ordens do próprio cliente: andamento, orçamentos, previsão, pagamento e como pedir conserto. As respostas MUST trazer botões para abrir a ordem citada ou ir para a solicitação. Pedidos de atendente SHALL ser encaminhados à conversa da ordem. O assistente MUST NOT inventar dados da loja, como endereço ou horário.
+
+#### Scenario: Orçamento esperando
+- **WHEN** o cliente pergunta se tem orçamento para aprovar e uma ordem está aguardando aprovação
+- **THEN** o assistente mostra o código e o valor e oferece abrir a ordem
+
+#### Scenario: Pedir um atendente
+- **WHEN** o cliente escreve que quer falar com um atendente
+- **THEN** o assistente explica que a conversa com a equipe fica na ordem e oferece abrir as ordens em andamento
+
+#### Scenario: Pergunta desconhecida
+- **WHEN** o assistente não reconhece a pergunta
+- **THEN** ele diz o que sabe responder e oferece chamar um atendente
+
 ### Requirement: Ordens do cliente
 
 O aplicativo SHALL listar as ordens do cliente com código, aparelho, situação e previsão de entrega, e mostrar o detalhe de cada uma: problema relatado, diagnóstico, itens e total do orçamento e linha do tempo. Os dados MUST vir do backend a cada abertura ou atualização, que decide quais ordens pertencem ao cliente.

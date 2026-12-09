@@ -109,3 +109,33 @@ export const s = StyleSheet.create({
   rowValue: { color: colors.text, fontSize: 16 },
   muted: { color: colors.muted, fontSize: 14 },
 });
+
+/** Escolha única entre poucas opções (tipo do aparelho, forma de entrega, período). */
+export function Choice<T extends string>(props: { label: string; options: readonly T[]; value: T | ""; onChange: (v: T) => void; names?: Partial<Record<T, string>> }) {
+  return (
+    <View style={c.wrap}>
+      <Text style={c.label}>{props.label}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={props.label} style={c.row}>
+        {props.options.map((o) => {
+          const on = props.value === o;
+          return (
+            <Pressable key={o} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={props.names?.[o] ?? o}
+              onPress={() => props.onChange(o)} style={[c.chip, on && c.on]}>
+              <Text style={[c.text, on && c.textOn]}>{props.names?.[o] ?? o}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const c = StyleSheet.create({
+  wrap: { gap: 6 },
+  label: { color: colors.muted, fontSize: 14, fontWeight: "600" },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card, minHeight: 44, justifyContent: "center" },
+  on: { borderColor: colors.green, backgroundColor: colors.green },
+  text: { color: colors.text, fontSize: 15, fontWeight: "600" },
+  textOn: { color: colors.bg },
+});
