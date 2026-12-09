@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import json
 
 import reflex as rx
@@ -50,9 +52,11 @@ class PortalState(AppState):
             return redirect
         try:
             service = PortalService(self._gateway(), await self._current())
-            self.account = account_row(await service.account())
-            self.my_orders = [portal_order_row(p.order, p.equipment) for p in await service.my_orders()]
-            self.my_equipment = [portal_equipment_row(e) for e in await service.my_equipment()]
+            # Conta, ordens e aparelhos ao mesmo tempo: uma ida ao Xano em vez de três.
+            account, orders, equipment = await asyncio.gather(service.account(), service.my_orders(), service.my_equipment())
+            self.account = account_row(account)
+            self.my_orders = [portal_order_row(p.order, p.equipment) for p in orders]
+            self.my_equipment = [portal_equipment_row(e) for e in equipment]
             settings = load_settings()
             self.store = service_request.store_info(settings.store_address, settings.store_hours)
             self.data_error = ""

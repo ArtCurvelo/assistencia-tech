@@ -16,6 +16,7 @@ padrão em português.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -95,6 +96,26 @@ class XanoClient:
         # ``is None`` (e não ``or``): um cache vazio tem len() == 0 e seria descartado.
         self._pacer = RequestPacer() if pacer is None else pacer
         self._cache = ResponseCache() if cache is None else cache
+        self._http: httpx.AsyncClient | None = None
+        self._http_loop: asyncio.AbstractEventLoop | None = None
+
+    def _client(self) -> httpx.AsyncClient:
+        """Cliente HTTP compartilhado: reaproveita a conexão TLS com o Xano entre as chamadas.
+
+        Abrir uma conexão nova a cada chamada custava o aperto de mão TLS inteiro
+        (cerca de 0,3 a 0,5 s por chamada). Um cliente do ``httpx`` só funciona no
+        laço de eventos em que foi criado, então há um por laço.
+        """
+        loop = asyncio.get_running_loop()
+        if self._http is None or self._http.is_closed or self._http_loop is not loop:
+            self._http = httpx.AsyncClient(
+                timeout=self.timeout_seconds,
+                transport=self._transport,
+                verify=system_ssl_context(),
+                limits=httpx.Limits(max_connections=20, max_keepalive_connections=10, keepalive_expiry=15),
+            )
+            self._http_loop = loop
+        return self._http
 
     def url_for(self, group: str, path: str) -> str:
         return f"{self.base_url}/api:{group}{path}"
@@ -146,12 +167,15 @@ class XanoClient:
     async def _send(self, method, url, path, group, params, body, headers, *, retry: bool) -> Any:
         await self._pacer.acquire()
         try:
-            async with httpx.AsyncClient(
-                timeout=self.timeout_seconds,
-                transport=self._transport,
-                verify=system_ssl_context(),
-            ) as http:
-                response = await http.request(method, url, params=params, headers=headers, **body)
+            try:
+                response = await self._client().request(method, url, params=params, headers=headers, **body)
+            except httpx.RemoteProtocolError:
+                # O Xano fechou uma conexão parada antes de responder. Leitura pode
+                # repetir sem risco; escrita não, para não gravar duas vezes.
+                if method.upper() != "GET":
+                    raise
+                logger.info("Conexão reaproveitada foi fechada pelo Xano; repetindo a leitura: %s", path)
+                response = await self._client().request(method, url, params=params, headers=headers, **body)
         except httpx.TimeoutException as exc:
             logger.warning("Tempo limite excedido: %s %s", method, path)
             raise ServiceUnavailableError(detail=f"timeout: {exc!r}") from exc

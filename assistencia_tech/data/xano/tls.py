@@ -10,10 +10,15 @@ A verificação nunca é desligada.
 from __future__ import annotations
 
 import ssl
+from functools import cache
 
 
+@cache
 def system_ssl_context() -> ssl.SSLContext | bool:
-    """Contexto do sistema; sem ``truststore``, volta ao padrão verificado (``True``)."""
+    """Contexto do sistema; sem ``truststore``, volta ao padrão verificado (``True``).
+
+    Criado uma vez só: montar o contexto lê o repositório de certificados do sistema.
+    """
     try:
         import truststore
     except ImportError:  # pragma: no cover - dependência declarada em requirements.txt

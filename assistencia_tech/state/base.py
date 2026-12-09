@@ -7,6 +7,7 @@ cada operação, e as funções de ``domain.permissions`` para a interface.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from urllib.parse import quote
 
@@ -247,18 +248,23 @@ class AdminState(AppState):
     def _required_permission(self) -> Permission:
         return Permission.DASHBOARD_VIEW
 
-    async def _load_stock_summary(self, principal: Principal | None) -> None:
+    async def _stock_parts(self, principal: Principal | None) -> list | None:
         if not has_permission(principal, Permission.STOCK_VIEW):
+            return None
+        return await InventoryService(self._gateway(), principal).list()
+
+    def _apply_stock_summary(self, parts: list | None) -> None:
+        if parts is None:
             self.low_stock_count, self.part_options = 0, []
             return
-        parts = await InventoryService(self._gateway(), principal).list()
         self.low_stock_count = sum(1 for p in parts if needs_restock(p))
         self.part_options = [part_option(p) for p in parts if p.active and p.quantity > 0]
 
     async def _reload(self) -> None:
         principal = await self._current()
-        catalog = await load_catalog(self._gateway(), principal)
-        await self._load_stock_summary(principal)
+        # Catálogo e estoque ao mesmo tempo (ver ``load_catalog``).
+        catalog, parts = await asyncio.gather(load_catalog(self._gateway(), principal), self._stock_parts(principal))
+        self._apply_stock_summary(parts)
         self.clients = [client_row(c) for c in catalog.clients]
         self.equipment = [equipment_row(e, catalog) for e in catalog.equipment]
         self.technicians = [

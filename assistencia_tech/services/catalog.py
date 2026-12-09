@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 
 from ..data.repositories import DataGateway
@@ -27,9 +28,13 @@ class Catalog:
 
 async def load_catalog(gateway: DataGateway, principal: Principal | None) -> Catalog:
     require(principal, Permission.DASHBOARD_VIEW)
-    return Catalog(
-        clients=await gateway.clients.list(),
-        equipment=await gateway.equipment.list(),
-        technicians=await gateway.technicians.list(),
-        orders=await gateway.orders.list(),
+    # As quatro listas não dependem umas das outras: buscadas ao mesmo tempo, a tela
+    # espera uma ida ao Xano em vez de quatro em sequência. O limite de requisições
+    # continua respeitado pelo ``RequestPacer`` do cliente HTTP.
+    clients, equipment, technicians, orders = await asyncio.gather(
+        gateway.clients.list(),
+        gateway.equipment.list(),
+        gateway.technicians.list(),
+        gateway.orders.list(),
     )
+    return Catalog(clients=clients, equipment=equipment, technicians=technicians, orders=orders)

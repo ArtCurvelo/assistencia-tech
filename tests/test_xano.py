@@ -270,3 +270,38 @@ async def test_repeated_429_is_service_unavailable():
     client = paced_client(lambda r: httpx.Response(429, json={"message": "limit"}), fake)
     with pytest.raises(errors.ServiceUnavailableError):
         await client.request("GET", "g", "/x")
+
+
+async def test_client_reuses_one_http_connection_pool():
+    """Desempenho: as chamadas compartilham o mesmo cliente HTTP (sem novo aperto de mão TLS)."""
+    client = make_client(lambda request: httpx.Response(200, json={"ok": True}))
+    await client.request("GET", "assistencia-tech-os", "/a")
+    first = client._client()
+    await client.request("POST", "assistencia-tech-os", "/b", json={})
+    await client.request("GET", "assistencia-tech-os", "/c")
+    assert client._client() is first
+
+
+async def test_read_is_retried_once_when_server_closed_the_connection():
+    calls = []
+
+    def handler(request):
+        calls.append(request.method)
+        if len(calls) == 1:
+            raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
+        return httpx.Response(200, json={"ok": True})
+
+    assert await make_client(handler).request("GET", "assistencia-tech-os", "/ordens") == {"ok": True}
+    assert calls == ["GET", "GET"]
+
+
+async def test_write_is_never_retried_automatically():
+    calls = []
+
+    def handler(request):
+        calls.append(request.method)
+        raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
+
+    with pytest.raises(errors.ServiceUnavailableError):
+        await make_client(handler).request("POST", "assistencia-tech-os", "/ordens", json={})
+    assert calls == ["POST"]

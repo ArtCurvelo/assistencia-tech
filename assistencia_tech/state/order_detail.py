@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from collections.abc import Awaitable, Callable
 
 import reflex as rx
@@ -53,8 +55,8 @@ class OrderDetailState(AdminState):
 
     async def _show(self, order: ServiceOrder) -> None:
         principal = await self._current()
-        catalog = await load_catalog(self._gateway(), principal)
-        await self._load_stock_summary(principal)
+        catalog, parts = await asyncio.gather(load_catalog(self._gateway(), principal), self._stock_parts(principal))
+        self._apply_stock_summary(parts)
         self.code = order.code
         self.order = order_row(order, catalog)
         client = catalog.clients_by_id.get(order.client_id)

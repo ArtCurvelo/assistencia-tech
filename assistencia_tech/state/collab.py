@@ -6,6 +6,8 @@ das páginas e carregam depois deles (segundo evento do ``on_load``).
 
 from __future__ import annotations
 
+import asyncio
+
 import reflex as rx
 
 from ..data.errors import DataAccessError
@@ -34,8 +36,10 @@ class OrderCollabState(OrderDetailState):
     async def _reload(self) -> None:
         principal = await self._current()
         gw = self._gateway()
-        self.photos = photo_rows(await PhotoService(gw, principal).list(self.code), principal)
-        self.messages = message_rows(await MessageService(gw, principal).list(self.code), viewer_is_client=False)
+        photos, messages = await asyncio.gather(PhotoService(gw, principal).list(self.code),
+                                                MessageService(gw, principal).list(self.code))
+        self.photos = photo_rows(photos, principal)
+        self.messages = message_rows(messages, viewer_is_client=False)
 
     async def load_collab(self):
         self.photos, self.messages, self.collab_error = [], [], ""
@@ -112,8 +116,10 @@ class PortalCollabState(PortalOrderState):
         principal = await self._current()
         gw = self._gateway()
         code = self.order.get("code", "")
-        self.photos = photo_rows(await PhotoService(gw, principal).for_client(code))
-        self.messages = message_rows(await MessageService(gw, principal).client_list(code), viewer_is_client=True)
+        photos, messages = await asyncio.gather(PhotoService(gw, principal).for_client(code),
+                                                MessageService(gw, principal).client_list(code))
+        self.photos = photo_rows(photos)
+        self.messages = message_rows(messages, viewer_is_client=True)
 
     async def load_collab(self):
         self.photos, self.messages = [], []
