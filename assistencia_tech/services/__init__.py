@@ -1,6 +1,6 @@
 """Serviços de aplicação: orquestram validação, autorização, regras de domínio e persistência."""
 
-from .auth import AuthService, PendingSignup, SessionResult, reset_auth_state
+from .auth import AuthService, SessionResult, reset_auth_state
 from .catalog import Catalog, load_catalog
 from .clients import ClientDetail, ClientService
 from .equipment import EquipmentService
@@ -12,7 +12,6 @@ from .staff import StaffMember, StaffService
 
 __all__ = [
     "AuthService",
-    "PendingSignup",
     "Catalog",
     "ClientDetail",
     "ClientService",

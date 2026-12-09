@@ -107,14 +107,6 @@ class AuthProvider(Protocol):
         """Cria a conta com perfil Cliente associada a ``client``."""
         ...
 
-    async def confirm_email(self, email: str, code: str) -> UserAccount:
-        """Confirma o e-mail com o código; inicia a sessão do backend (add-email-verification)."""
-        ...
-
-    async def resend_code(self, email: str) -> None:
-        """Envia um novo código (no máximo um por minuto); silencioso se a conta não existir."""
-        ...
-
     async def list_users(self) -> list[UserAccount]: ...
 
     async def create_user(

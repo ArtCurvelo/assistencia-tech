@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from ..data.errors import AuthenticationError, EmailNotVerifiedError, NotFoundError, ValidationError
+from ..data.errors import AuthenticationError, NotFoundError, ValidationError
 from ..data.repositories import DataGateway
 from ..data.request_context import take_issued_token, use_backend_token
 from ..data.sessions import SessionStore
@@ -37,15 +37,6 @@ def reset_auth_state(sessions: SessionStore | None = None, throttle: LoginThrott
 
 
 @dataclass(frozen=True)
-class PendingSignup:
-    """Cadastro criado, aguardando a confirmação do e-mail (add-email-verification)."""
-
-    email: str
-    code_sent: bool
-    demo_code: str = ""
-
-
-@dataclass(frozen=True)
 class SessionResult:
     principal: Principal | None
     expired: bool = False
@@ -67,8 +58,6 @@ class AuthService:
         use_backend_token(None)
         try:
             user = await self._gw.auth.authenticate(email, password)
-        except EmailNotVerifiedError:
-            raise  # senha certa, e-mail ainda não confirmado: a tela leva à confirmação
         except AuthenticationError:
             _throttle.register_failure(email)
             raise AuthenticationError(INVALID_CREDENTIALS) from None
@@ -98,7 +87,7 @@ class AuthService:
     def logout(self, token: str | None) -> None:
         _sessions.revoke(token)
 
-    async def register_client(self, form: Mapping[str, Any]) -> PendingSignup:
+    async def register_client(self, form: Mapping[str, Any]) -> tuple[str, Principal]:
         password = str(form.get("password", ""))
         if password != str(form.get("password_confirm", "")):
             raise ValidationError("As senhas não conferem.")
@@ -107,36 +96,11 @@ class AuthService:
         use_backend_token(None)
         if self._gw.remote_accounts:
             # Xano: cliente e conta são criados juntos, com as regras de unicidade no servidor.
-            sent = await self._gw.auth.signup_client(data, password)
-            return PendingSignup(data.email, sent)
+            user = await self._gw.auth.signup_client(data, password)
+            return _sessions.create(user.id, take_issued_token()), principal_from(user)
         if await self._gw.auth.email_in_use(data.email):
             raise ValidationError(f"Já existe uma conta com o e-mail {data.email}.")
         # O cadastro público é um fluxo do sistema: usa as mesmas regras do cadastro de clientes.
         client = await ClientService(self._gw, system_principal("Autoatendimento")).create(data.model_dump())
-        await self._gw.auth.register_client(client, password)
-        return PendingSignup(data.email, True, self.demo_code(data.email))
-
-    # ------------------------------------------------------------------
-    # Confirmação do e-mail (add-email-verification)
-    # ------------------------------------------------------------------
-    async def confirm_email(self, email: str, code: str) -> tuple[str, Principal]:
-        email = (email or "").strip().lower()
-        code = (code or "").strip()
-        if not email or not code.isdigit() or len(code) != 6:
-            raise ValidationError("Digite o código de 6 dígitos enviado ao seu e-mail.")
-        use_backend_token(None)
-        user = await self._gw.auth.confirm_email(email, code)
-        return _sessions.create(user.id, take_issued_token()), principal_from(user)
-
-    async def resend_code(self, email: str) -> None:
-        email = (email or "").strip().lower()
-        if not email:
-            raise ValidationError("Informe o e-mail do cadastro.")
-        use_backend_token(None)
-        await self._gw.auth.resend_code(email)
-
-    def demo_code(self, email: str) -> str:
-        """Só no modo demonstração (sem e-mail real): o código pendente, para exibir na tela."""
-        if not self._gw.is_demo:
-            return ""
-        return getattr(self._gw.auth, "demo_codes", {}).get((email or "").strip().casefold(), "")
+        user = await self._gw.auth.register_client(client, password)
+        return _sessions.create(user.id), principal_from(user)

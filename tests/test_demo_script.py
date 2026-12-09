@@ -54,11 +54,10 @@ async def test_demo_script_end_to_end(gw):
         await auth.login("admin@assistencia.test", "errada123")
 
     # 3. Cliente faz o próprio cadastro.
-    pending = await auth.register_client({
+    _, joana = await auth.register_client({
         "name": "Joana Teixeira", "cpf": "529.982.247-25", "email": "joana@exemplo.test",
         "phone": "(21) 99876-5432", "password": "joana2026", "password_confirm": "joana2026",
     })
-    _, joana = await auth.confirm_email(pending.email, pending.demo_code)  # código do e-mail
     assert (await PortalService(gw, joana).my_orders()) == []
 
     # 4. Atendente cadastra o equipamento, abre a OS e atribui o técnico.

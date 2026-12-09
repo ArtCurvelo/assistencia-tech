@@ -76,6 +76,6 @@ query "usuarios/{user_id}" verb=PATCH {
       data = $updates
     } as $atualizado
   }
-  response = $atualizado|unset:"password"|unset:"codigo_hash"|unset:"codigo_expira"|unset:"codigo_tentativas"|unset:"codigo_enviado_em"
+  response = $atualizado|unset:"password"
   guid = "1d9Py6n1WT7UB0k4jo541KlHTfM"
 }

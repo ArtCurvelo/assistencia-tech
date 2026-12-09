@@ -36,6 +36,6 @@ query "usuarios" verb=POST {
       }
     } as $novo
   }
-  response = $novo|unset:"password"|unset:"codigo_hash"|unset:"codigo_expira"|unset:"codigo_tentativas"|unset:"codigo_enviado_em"
+  response = $novo|unset:"password"
   guid = "CLLGHeo1SwxLwjIpAUDcPkmaSNM"
 }

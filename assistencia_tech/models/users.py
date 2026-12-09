@@ -28,4 +28,3 @@ class UserAccount(BaseModel):
     client_id: str | None = None
     technician_id: str | None = None
     active: bool = True
-    email_verified: bool = True  # autocadastro: falso até confirmar o código (add-email-verification)

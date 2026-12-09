@@ -5,7 +5,7 @@ from __future__ import annotations
 import reflex as rx
 
 from ..data.demo.users import DEMO_ACCOUNTS, DEMO_PASSWORDS
-from ..data.errors import DataAccessError, EmailNotVerifiedError, NotFoundError
+from ..data.errors import DataAccessError, NotFoundError
 from ..domain.clock import format_datetime
 from ..presenters import home_stats
 from ..services import AuthService, OrderService
@@ -86,14 +86,7 @@ class LoginState(AppState):
             return rx.redirect(principal.home_path)
 
     async def _sign_in(self, email: str, password: str):
-        try:
-            token, principal = await AuthService(self._gateway()).login(email, password)
-        except EmailNotVerifiedError:
-            # Senha certa, e-mail ainda não confirmado: leva à confirmação, com um código novo.
-            register = await self.get_state(RegisterState)
-            register._pend(email.strip().lower(), True, "")
-            await register.resend_code()
-            return rx.redirect("/confirmar-email")
+        token, principal = await AuthService(self._gateway()).login(email, password)
         self.session_token = token
         self._apply_principal(principal)
         default = principal.home_path
@@ -136,54 +129,6 @@ class LoginState(AppState):
 
 
 class RegisterState(AppState):
-    # Confirmação do e-mail (add-email-verification): o e-mail fica no estado do servidor, não na URL.
-    pending_email: str = ""
-    code_sent: bool = True
-    demo_code: str = ""
-    confirm_notice: str = ""
-
-    def _pend(self, email: str, sent: bool, demo_code: str) -> None:
-        self.pending_email, self.code_sent, self.demo_code = email, sent, demo_code
-        self.confirm_notice = ""
-
-    async def load_confirm(self):
-        self._clear_feedback()
-        principal = await self._current()
-        if principal is not None:
-            return rx.redirect(principal.home_path)
-
-    async def confirm_email(self, form_data: dict):
-        if not self._start():
-            return
-        yield
-        try:
-            email = self.pending_email or str(form_data.get("email", ""))
-            token, principal = await AuthService(self._gateway()).confirm_email(email, form_data.get("code", ""))
-            self.session_token = token
-            self._apply_principal(principal)
-            self.pending_email, self.demo_code = "", ""
-            yield rx.toast.success(f"E-mail confirmado. Bem-vindo, {principal.name}!")
-            yield rx.redirect(principal.home_path)
-        except DataAccessError as error:
-            self.feedback_message = error.user_message
-            self.feedback_kind = FEEDBACK_ERROR
-        finally:
-            self.is_loading = False
-
-    async def resend_code(self, form_data: dict | None = None):
-        email = self.pending_email or str((form_data or {}).get("email", ""))
-        try:
-            auth = AuthService(self._gateway())
-            await auth.resend_code(email)
-            self.pending_email = email.strip().lower()
-            self.demo_code = auth.demo_code(email)
-            self.feedback_message = ""
-            self.confirm_notice = "Se houver um cadastro pendente para este e-mail, um novo código foi enviado."
-            return rx.toast.success("Código reenviado.")
-        except DataAccessError as error:
-            self.feedback_message = error.user_message
-            self.feedback_kind = FEEDBACK_ERROR
-
     async def load_register(self):
         self._clear_feedback()
         principal = await self._current()
@@ -195,10 +140,11 @@ class RegisterState(AppState):
             return
         yield
         try:
-            pending = await AuthService(self._gateway()).register_client(form_data)
-            self._pend(pending.email, pending.code_sent, pending.demo_code)
-            yield rx.toast.success("Conta criada. Confirme o código enviado ao seu e-mail.")
-            yield rx.redirect("/confirmar-email")
+            token, principal = await AuthService(self._gateway()).register_client(form_data)
+            self.session_token = token
+            self._apply_principal(principal)
+            yield rx.toast.success(f"Bem-vindo, {principal.name}! Sua conta foi criada.")
+            yield rx.redirect("/minha-conta")
         except DataAccessError as error:
             self.feedback_message = error.user_message
             self.feedback_kind = FEEDBACK_ERROR

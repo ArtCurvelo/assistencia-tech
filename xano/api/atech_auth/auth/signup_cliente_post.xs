@@ -1,6 +1,6 @@
 query "auth/signup_cliente" verb=POST {
   api_group = "atech_auth"
-  description = "Cadastro público: cria o cliente e a conta com perfil cliente na mesma transação, com o e-mail a confirmar, e envia o código de 6 dígitos (add-email-verification). Não devolve token: o acesso vem de auth/confirmar_email."
+  description = "Cadastro público: cria o cliente e a conta com perfil cliente na mesma transação."
   input {
     text Nome filters=trim
     text Cpf filters=trim
@@ -52,17 +52,18 @@ query "auth/signup_cliente" verb=POST {
             password: $input.password,
             role: "cliente",
             cliente_id: $cliente.id,
-            ativo: true,
-            email_verificado: false
+            ativo: true
           }
         } as $usuario
       }
     }
-    // O cadastro fica gravado mesmo se o envio falhar: a tela oferece pedir outro código.
-    function.run "atech_novo_codigo" {
-      input = {user_id: $usuario.id}
-    } as $enviado
+    security.create_auth_token {
+      table = "user"
+      id = $usuario.id
+      extras = {role: "cliente"}
+      expiration = 86400
+    } as $token
   }
-  response = {pendente_confirmacao: true, email: $input.email, codigo_enviado: $enviado}
+  response = {authToken: $token, user_id: $usuario.id}
   guid = "koOb62-IjS9KDcFj1wPM5umGsqE"
 }

@@ -1,8 +1,6 @@
 """Fluxos principais conferidos num navegador real (modo demonstração)."""
 
-import random
 import re
-import time
 import urllib.request
 
 from playwright.sync_api import Page, expect
@@ -152,36 +150,3 @@ def test_client_requests_pickup_and_attendant_receives(page: Page, base_url: str
     expect(page.get_by_role("region", name="Coluna Solicitado").get_by_role("link", name=code)).to_be_visible()
     page.get_by_role("button", name=f"Mover {code} para Recebido").click()
     expect(page.get_by_role("region", name="Coluna Recebido").get_by_role("link", name=code)).to_be_visible()
-
-
-def test_signup_requires_email_code(page: Page, base_url: str):
-    """add-email-verification: o cadastro só entra no portal depois do código (exibido só na demonstração)."""
-    page.goto(f"{base_url}/cadastro")
-    page.locator("input[name=name]").fill("Bruna Lacerda")
-    page.locator("input[name=cpf]").fill(cpf_unico())
-    email = f"bruna.{int(time.time() * 1000)}@gmail.com"  # único a cada execução
-    page.locator("input[name=email]").fill(email)
-    page.locator("input[name=phone]").fill("(11) 98765-4321")
-    page.locator("input[name=password]").fill("Bruna2026x")
-    page.locator("input[name=password_confirm]").fill("Bruna2026x")
-    page.locator("form button[type=submit]", has_text="Criar conta").click()
-    expect(page).to_have_url(re.compile(r"/confirmar-email"), timeout=20_000)
-    expect(page.get_by_text(email)).to_be_visible()
-    code = page.locator(".demo-code strong").inner_text()
-    assert re.fullmatch(r"\d{6}", code)
-    page.locator("input[name=code]").fill("000000" if code != "000000" else "111111")
-    page.get_by_role("button", name="Confirmar e-mail").click()
-    expect(page.get_by_text("Código incorreto.").first).to_be_visible()
-    page.locator("input[name=code]").fill(code)
-    page.get_by_role("button", name="Confirmar e-mail").click()
-    expect(page).to_have_url(re.compile(r"/minha-conta"), timeout=20_000)
-    expect(page.get_by_role("heading", name="Meus equipamentos")).to_be_visible()
-
-
-def cpf_unico() -> str:
-    """CPF com dígitos verificadores válidos, diferente a cada execução."""
-    digits = [random.randint(0, 9) for _ in range(9)]
-    for size in (9, 10):
-        total = sum(d * w for d, w in zip(digits, range(size + 1, 1, -1)))
-        digits.append((total * 10 % 11) % 10)
-    return "".join(map(str, digits))

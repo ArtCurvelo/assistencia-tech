@@ -358,41 +358,6 @@ def register_page() -> rx.Component:
     )
 
 
-def confirm_email_page() -> rx.Component:
-    """Confirmação do e-mail por código de 6 dígitos (add-email-verification)."""
-    S = RegisterState
-    form = rx.form(
-        rx.cond(S.pending_email == "",
-                _auth_input("E-mail do cadastro", "email", type="email", custom_attrs={"autocomplete": "email"})),
-        _auth_input("Código de 6 dígitos", "code", "Confira também a caixa de spam.", placeholder="000000",
-                    max_length=6, custom_attrs={"autocomplete": "one-time-code", "inputmode": "numeric"}),
-        _auth_submit("Confirmar e-mail"),
-        on_submit=S.confirm_email,
-        reset_on_submit=False,
-        class_name="stack-form",
-    )
-    return public_page(
-        _auth_card(
-            "✉", "Confirme seu e-mail", "Digite o código que enviamos para o seu e-mail.",
-            rx.cond(S.pending_email != "",
-                    rx.text("Enviamos o código para ", rx.el.strong(S.pending_email), ".", class_name="muted")),
-            rx.cond(~S.code_sent,
-                    rx.text("Não conseguimos enviar o código agora. Use \"Reenviar código\" em instantes.",
-                            class_name="notice notice-error")),
-            rx.cond(S.demo_code != "",
-                    rx.text("Modo demonstração (sem e-mail real): o código é ", rx.el.strong(S.demo_code), ".",
-                            class_name="notice demo-code")),
-            rx.cond(S.confirm_notice != "", rx.text(S.confirm_notice, class_name="notice", role="status")),
-            form,
-            rx.flex(
-                rx.text("Não recebeu?"),
-                rx.button("Reenviar código", type="button", on_click=S.resend_code, class_name="link-button"),
-                gap="8px", wrap="wrap", align="center",
-            ),
-        ),
-    )
-
-
 def access_denied_page() -> rx.Component:
     return public_page(
         rx.center(

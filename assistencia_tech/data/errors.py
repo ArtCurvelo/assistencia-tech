@@ -37,12 +37,6 @@ class AuthenticationError(DataAccessError):
     default_message = "Sua sessão não é válida. Entre novamente para continuar."
 
 
-class EmailNotVerifiedError(AuthenticationError):
-    """Conta de cliente com e-mail ainda não confirmado (add-email-verification)."""
-
-    default_message = "Confirme seu e-mail com o código enviado antes de entrar."
-
-
 class PermissionDeniedError(DataAccessError):
     """Usuário autenticado sem permissão para a ação."""
 

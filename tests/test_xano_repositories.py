@@ -186,20 +186,13 @@ async def test_backend_unavailable_keeps_the_session():
 
 async def test_signup_creates_client_and_account_in_one_call():
     fake = FakeXano({
-        ("POST", "/auth/signup_cliente"): (200, {"pendente_confirmacao": True, "email": "maria@exemplo.test",
-                                                 "codigo_enviado": True}),
-        ("POST", "/auth/confirmar_email"): (200, {"authToken": "jwt-maria", "user_id": 3}),
+        ("POST", "/auth/signup_cliente"): (200, {"authToken": "jwt-maria", "user_id": 3}),
         ("GET", "/auth/me"): (200, CLIENT_USER),
     })
     form = {"name": "Maria Souza", "cpf": "529.982.247-25", "email": "Maria@Exemplo.test",
             "phone": "(11) 98765-4321", "password": "SenhaForte2026", "password_confirm": "SenhaForte2026"}
-    service = AuthService(gateway_for(fake))
-    pending = await service.register_client(form)
-    assert (pending.email, pending.code_sent, pending.demo_code) == ("maria@exemplo.test", True, "")
-    _, principal = await service.confirm_email("maria@exemplo.test", "123456")
+    _, principal = await AuthService(gateway_for(fake)).register_client(form)
     assert principal.role == Role.CLIENT and principal.client_id == "7"
-    confirm = next(c for c in fake.calls if c[2] == "/auth/confirmar_email")
-    assert confirm[3] == {"email": "maria@exemplo.test", "codigo": "123456"} and confirm[4] is None
     method, _, path, body, auth, _ = fake.calls[0]
     assert (method, path, auth) == ("POST", "/auth/signup_cliente", None)
     assert body == {"Nome": "Maria Souza", "Cpf": "52998224725", "email": "maria@exemplo.test",
