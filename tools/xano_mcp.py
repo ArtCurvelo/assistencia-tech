@@ -77,7 +77,8 @@ def main(argv: list[str]) -> int:
             for path in argv[1:]:
                 code = open(path, encoding="utf-8").read()
                 text = client.call("xano_validate_xanoscript", {"code": code})
-                ok = "valid" in text.lower() and "error" not in text.lower()
+                low = text.lower()
+                ok = "no syntax errors found" in low or ("valid" in low and "error" not in low)
                 failed += not ok
                 print(f"=== {path}: {'OK' if ok else 'ERROS'}\n{text}\n")
             return 1 if failed else 0

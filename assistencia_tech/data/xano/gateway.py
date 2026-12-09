@@ -27,6 +27,9 @@ from . import mappers
 from .base import XanoRepository, group_ids, numeric_id
 from .client import XanoClient
 from .contracts import EndpointContract
+from .collab import XanoMessageRepository, XanoNotificationRepository
+from .photos import XanoPhotoRepository
+from .purchasing import XanoPurchasingRepository
 from .inventory import XanoPartRepository
 from .orders import XanoOrderRepository, XanoPortalRepository
 
@@ -206,5 +209,9 @@ def build_xano_gateway(
         auth=repo(XanoAuthProvider),
         portal=repo(XanoPortalRepository),
         parts=repo(XanoPartRepository),
+        photos=repo(XanoPhotoRepository),
+        messages=repo(XanoMessageRepository),
+        notifications=repo(XanoNotificationRepository),
+        purchasing=repo(XanoPurchasingRepository),
         remote_accounts=True,
     )

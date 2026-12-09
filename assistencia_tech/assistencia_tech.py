@@ -15,11 +15,14 @@ from .pages.equipment import equipment_page
 from .pages.inventory import inventory_page
 from .pages.order_detail import order_detail_page
 from .pages.orders import orders_page
+from .pages.purchasing import purchasing_page
 from .pages.portal import portal_order_page, portal_page
 from .pages.receipt import portal_receipt_page, receipt_page, tracking_link_page
 from .pages.public import access_denied_page, home_page, login_page, not_found_page, register_page, services_page
 from .state.admin import ReportsState, StaffState
 from .state.board import BoardState
+from .state.collab import OrderCollabState, PortalCollabState
+from .state.purchasing import PurchasingState
 from .state.receipt import PortalReceiptState, ReceiptState, TrackingLinkState
 from .state import (
     AdminState,
@@ -60,7 +63,7 @@ app.add_page(not_found_page, route=constants.Page404.SLUG, title="Página não e
 # Portal do cliente
 app.add_page(portal_page, route="/minha-conta", title="Minha conta" + SUFFIX, on_load=PortalState.load_portal)
 app.add_page(portal_order_page, route="/minha-conta/ordens/[codigo]", title="Minha ordem" + SUFFIX,
-             on_load=PortalOrderState.load_portal_order)
+             on_load=[PortalOrderState.load_portal_order, PortalCollabState.load_collab])
 app.add_page(portal_receipt_page, route="/minha-conta/ordens/[codigo]/comprovante", title="Comprovante" + SUFFIX,
              on_load=PortalReceiptState.load_portal_receipt)
 
@@ -76,10 +79,12 @@ app.add_page(orders_page, route="/admin/ordens", title="Ordens de serviço" + SU
 app.add_page(board_page, route="/admin/ordens/quadro", title="Quadro de ordens" + SUFFIX,
              on_load=BoardState.load_board)
 app.add_page(order_detail_page, route="/admin/ordens/[codigo]", title="Ordem de serviço" + SUFFIX,
-             on_load=OrderDetailState.load_order)
+             on_load=[OrderDetailState.load_order, OrderCollabState.load_collab])
 app.add_page(receipt_page, route="/admin/ordens/[codigo]/comprovante", title="Comprovante" + SUFFIX,
              on_load=ReceiptState.load_receipt)
 app.add_page(inventory_page, route="/admin/estoque", title="Estoque" + SUFFIX,
              on_load=InventoryState.load_inventory)
+app.add_page(purchasing_page, route="/admin/compras", title="Compras" + SUFFIX,
+             on_load=PurchasingState.load_purchasing)
 app.add_page(reports_page, route="/admin/relatorios", title="Relatórios" + SUFFIX, on_load=ReportsState.load_reports)
 app.add_page(staff_page, route="/admin/colaboradores", title="Colaboradores" + SUFFIX, on_load=StaffState.load_staff)

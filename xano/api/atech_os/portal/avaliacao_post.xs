@@ -47,6 +47,18 @@ query "portal/avaliacao" verb=POST {
         comentario: $input.comentario
       }
     } as $avaliacao
+    function.run "atech_codigo_os" {
+      input = {os_servicos_id: $ordem.id}
+    } as $codigo
+    function.run "atech_notificar" {
+      input = {
+        destino: "admin",
+        tipo: "avaliacao",
+        titulo: "Nova avaliação: nota " ~ $input.nota,
+        texto: "O cliente avaliou o atendimento da " ~ $codigo ~ ".",
+        link: "/admin/ordens/" ~ $codigo
+      }
+    } as $avisos
   }
   response = $avaliacao
   guid = "CzhAnAfzF9wGJFG7N6xnJakFqVg"

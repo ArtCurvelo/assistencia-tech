@@ -21,8 +21,11 @@ from ..components import (
     text_input,
     values_select,
 )
+from ..components.collab import chat_panel, photo_gallery, photo_upload, photos_panel
 from ..models import PAYMENT_METHODS
 from ..state import OrderDetailState as S
+from ..state.collab import UPLOAD_ID
+from ..state.collab import OrderCollabState as C
 
 CANCELLED = "Cancelado"
 
@@ -334,6 +337,24 @@ def _rating() -> rx.Component:
     )
 
 
+def _photos() -> rx.Component:
+    """Fotos do equipamento (add-order-photos)."""
+    return photos_panel(
+        "Fotos do equipamento",
+        rx.text(C.photos.length(), " de ", C.max_photos, " fotos. As marcadas aparecem para o cliente no portal.",
+                class_name="muted tiny"),
+        photo_gallery(C.photos, "Nenhuma foto anexada.", C.delete_photo),
+        rx.cond(S.order["status"] != CANCELLED, photo_upload(C, UPLOAD_ID)),
+    )
+
+
+def _messages() -> rx.Component:
+    """Conversa com o cliente (add-order-messages)."""
+    return chat_panel("Mensagens com o cliente", C.messages, C.send_message, C.message_key,
+                      S.order["status"] != CANCELLED, "Escreva para o cliente…",
+                      "O cliente é avisado na central de notificações.")
+
+
 def order_detail_page() -> rx.Component:
     return admin_shell(
         rx.cond(S.found, S.code, "Ordem de serviço"),
@@ -347,6 +368,8 @@ def order_detail_page() -> rx.Component:
                 rx.grid(_workflow(), _diagnosis(), columns=rx.breakpoints(initial="1", lg="2"), spacing="4",
                         width="100%"),
                 _budget(),
+                rx.grid(_photos(), _messages(), columns=rx.breakpoints(initial="1", lg="2"), spacing="4",
+                        width="100%"),
                 _payments(),
                 _rating(),
                 _timeline(),

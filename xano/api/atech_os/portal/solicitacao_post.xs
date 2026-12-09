@@ -93,6 +93,19 @@ query "portal/solicitacao" verb=POST {
         } as $evento
       }
     }
+    function.run "atech_codigo_os" {
+      input = {os_servicos_id: $ordem.id}
+    } as $codigo
+    function.run "atech_notificar" {
+      input = {
+        destino: "balcao",
+        exceto_id: $eu.id,
+        tipo: "solicitacao",
+        titulo: "Nova solicitação " ~ $codigo,
+        texto: "Um cliente pediu atendimento pelo portal.",
+        link: "/admin/ordens/" ~ $codigo
+      }
+    } as $avisos
   }
   response = $ordem
   guid = "qWT_edIvt1NlK3RS6Y8bXQxbTe4"

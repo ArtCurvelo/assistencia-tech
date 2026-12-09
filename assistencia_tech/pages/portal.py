@@ -21,7 +21,9 @@ from ..components import (
     values_select,
 )
 from ..models import DELIVERY_COURIER, DELIVERY_STORE, EQUIPMENT_KINDS, PICKUP_PERIODS
+from ..components.collab import chat_panel, photo_gallery, photos_panel
 from ..state import PortalOrderState, PortalState
+from ..state.collab import PortalCollabState
 
 
 def _info(label: str, value) -> rx.Component:
@@ -343,6 +345,11 @@ def portal_order_page() -> rx.Component:
                 ),
                 _decision_panel(),
                 _rating_panel(),
+                photos_panel("Fotos do seu equipamento",
+                             photo_gallery(PortalCollabState.photos, "A assistência ainda não enviou fotos.")),
+                chat_panel("Fale com a assistência", PortalCollabState.messages, PortalCollabState.send_message,
+                           PortalCollabState.message_key, PortalCollabState.can_message,
+                           "Escreva sua dúvida sobre esta ordem…", "A equipe responde por aqui."),
                 _refuse_dialog(),
                 panel(
                     panel_header("Orçamento"),

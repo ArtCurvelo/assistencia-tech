@@ -221,6 +221,48 @@ query "os_servicos/{os_servicos_id}" verb=PATCH {
       field_name = "id"
       field_value = $input.os_servicos_id
     } as $ordem
+
+    // Aviso ao cliente na central de notificações (add-notification-center).
+    conditional {
+      if ($ordem.status != $atual.status) {
+        var $rotulos {
+          value = {
+            recebido: "Recebido",
+            em_analise: "Em análise",
+            aguardando_aprovacao: "Aguardando aprovação",
+            em_reparo: "Em reparo",
+            concluido: "Concluído",
+            entregue: "Entregue",
+            cancelado: "Cancelado"
+          }
+        }
+        var $textos {
+          value = {
+            recebido: "Recebemos o seu equipamento.",
+            em_analise: "O técnico começou a análise do seu equipamento.",
+            aguardando_aprovacao: "O orçamento está pronto: aprove ou recuse no portal.",
+            em_reparo: "O reparo do seu equipamento começou.",
+            concluido: "O reparo terminou: o equipamento está pronto para retirada.",
+            entregue: "Equipamento entregue. Conte para nós como foi o atendimento.",
+            cancelado: "A ordem de serviço foi cancelada."
+          }
+        }
+        function.run "atech_codigo_os" {
+          input = {os_servicos_id: $ordem.id}
+        } as $codigo
+        function.run "atech_notificar" {
+          input = {
+            destino: "cliente",
+            cliente_id: $ordem.cliente_id,
+            exceto_id: $eu.id,
+            tipo: "status",
+            titulo: $codigo ~ ": " ~ ($rotulos|get:$ordem.status:$ordem.status),
+            texto: $textos|get:$ordem.status:"",
+            link: "/minha-conta/ordens/" ~ $codigo
+          }
+        } as $avisos
+      }
+    }
   }
   response = $ordem
   guid = "KLA_6aOWohwbu_K_xaHCSaoEufI"

@@ -29,8 +29,11 @@ from ...domain.privacy import OPEN_ORDERS_MESSAGE
 from ..errors import NotFoundError, PermissionDeniedError, ValidationError
 from ..repositories import DataGateway
 from . import seed
+from ...domain import notification_rules
 from ...domain.inventory import stock_effects
 from .auth import DemoAuthProvider
+from .collab import DemoMessageRepository, DemoNotificationRepository, DemoPhotoRepository
+from .purchasing import DemoPurchasingRepository, seed_suppliers
 from .inventory import DemoPartRepository, seed_parts
 from .users import seed_users
 
@@ -125,12 +128,24 @@ class DemoOrderRepository:
         self.items = list(items)
         self._year = year_provider
         self._stock = stock
+        self.hub = None  # central de notificações (add-notification-center)
+        self.by_client = False  # gravação feita pelo próprio cliente (decisão do orçamento)
 
     def _apply_stock(self, before: ServiceOrder | None, after: ServiceOrder) -> None:
         # O estoque acompanha os itens das ordens, como um gatilho de banco (D2 de add-parts-inventory).
         if self._stock is not None:
             author = after.history[-1].author if after.history else "Sistema"
+            levels = {p.id: p.quantity for p in self._stock.items}
             self._stock.apply(stock_effects(before, after), author, after.code)
+            if self.hub is not None:
+                for part in self._stock.items:
+                    if part.quantity < levels.get(part.id, part.quantity):
+                        self.hub.emit(notification_rules.low_stock(part.name, part.quantity, part.min_quantity,
+                                                                   self.hub.users))
+
+    def _notify(self, before: ServiceOrder | None, after: ServiceOrder) -> None:
+        if self.hub is not None:
+            self.hub.order_changed(before, after, by_client=self.by_client)
 
     async def list(self) -> list[ServiceOrder]:
         return sorted(self.items, key=lambda o: (o.opened_at, o.code), reverse=True)
@@ -153,12 +168,15 @@ class DemoOrderRepository:
             raise ValidationError(f"Já existe uma ordem com o código {order.code}.")
         self._apply_stock(None, order)
         self.items.append(order)
+        self._notify(None, order)
         return order
 
     async def save(self, order: ServiceOrder) -> ServiceOrder:
         index = self._index_of(order.code)
-        self._apply_stock(self.items[index], order)
+        before = self.items[index]
+        self._apply_stock(before, order)
         self.items[index] = order
+        self._notify(before, order)
         return order
 
 
@@ -196,7 +214,11 @@ class DemoPortalRepository:
         current = await self._orders.get_by_code(order.code)
         if current.client_id != client_id:
             raise NotFoundError("Ordem de serviço não encontrada.")
-        return await self._orders.save(order)
+        self._orders.by_client = True
+        try:
+            return await self._orders.save(order)
+        finally:
+            self._orders.by_client = False
 
     async def save_rating(self, client_id: str, order: ServiceOrder) -> ServiceOrder:
         current = await self._orders.get_by_code(order.code)
@@ -272,6 +294,8 @@ def build_demo_gateway(year_provider: YearProvider | None = None) -> DataGateway
     parts = DemoPartRepository(seed_parts())
     orders = DemoOrderRepository(seed.seed_orders(), year_provider or (lambda: date.today().year), parts)
     auth = DemoAuthProvider(seed_users())
+    hub = DemoNotificationRepository(auth)
+    orders.hub = hub
     return DataGateway(
         source=DATA_SOURCE_DEMO,
         label="Modo demonstração",
@@ -283,4 +307,8 @@ def build_demo_gateway(year_provider: YearProvider | None = None) -> DataGateway
         auth=auth,
         portal=DemoPortalRepository(clients, equipment, orders, auth),
         parts=parts,
+        photos=DemoPhotoRepository(orders),
+        messages=DemoMessageRepository(orders, hub),
+        notifications=hub,
+        purchasing=DemoPurchasingRepository(seed_suppliers(), parts, hub),
     )

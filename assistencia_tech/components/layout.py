@@ -5,6 +5,7 @@ from __future__ import annotations
 import reflex as rx
 
 from ..state.base import AppState
+from .notifications import bell_slot
 from .ui import button, data_error_alert, data_source_pill, feedback_message
 
 ADMIN_NAV = [
@@ -47,11 +48,13 @@ def public_header() -> rx.Component:
                 rx.link("Serviços", href="/servicos"),
                 class_name="public-nav",
                 gap="28px",
+                align="center",
             ),
             rx.spacer(),
             rx.cond(
                 AppState.is_authenticated,
                 rx.flex(
+                    bell_slot(),
                     rx.text(AppState.user_name, class_name="header-user"),
                     rx.link(button("Minha área", outline=True), href=AppState.user_home),
                     button("Sair", on_click=AppState.logout),
@@ -128,6 +131,8 @@ def _sidebar() -> rx.Component:
                     ],
                     rx.cond(AppState.can_view_stock,
                             _nav_link("⚙", "Estoque", "/admin/estoque")),
+                    rx.cond(AppState.can_manage_stock,
+                            _nav_link("🚚", "Compras", "/admin/compras")),
                     rx.cond(AppState.can_view_reports,
                             _nav_link("▤", "Relatórios", "/admin/relatorios")),
                     rx.cond(AppState.can_manage_staff,
@@ -162,7 +167,7 @@ def admin_shell(title, subtitle, *children, back: tuple[str, str] | None = None)
             rx.box(
                 rx.box(
                     rx.box(*heading, rx.heading(title, size="8"), rx.text(subtitle, class_name="muted")),
-                    rx.box(data_source_pill()),
+                    rx.flex(bell_slot(), data_source_pill(), align="center", gap="10px"),
                     class_name="admin-topbar",
                 ),
                 rx.vstack(data_error_alert(), feedback_message(), *children, spacing="5", class_name="admin-content"),

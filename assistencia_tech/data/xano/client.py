@@ -107,13 +107,16 @@ class XanoClient:
         *,
         params: dict[str, Any] | None = None,
         json: Any = None,
+        data: dict[str, Any] | None = None,
+        files: dict[str, Any] | None = None,
         authenticated: bool = True,
     ) -> Any:
         """Executa a requisição e retorna o JSON decodificado (ou ``None`` sem corpo).
 
         Leituras idênticas do mesmo usuário são reaproveitadas por alguns
         segundos; escritas limpam o cache. Um 429 do Xano espera a janela do
-        limite e tenta uma única vez de novo.
+        limite e tenta uma única vez de novo. Com ``files`` o corpo vai em
+        multipart (campos em ``data``); o ``httpx`` monta o Content-Type.
         """
         headers: dict[str, str] = {}
         token = None
@@ -132,14 +135,15 @@ class XanoClient:
         else:
             self._cache.clear()
 
-        result = await self._send(method, url, path, group, params, json, headers, retry=True)
+        body = {"files": files, "data": data} if files else {"json": json}
+        result = await self._send(method, url, path, group, params, body, headers, retry=True)
         if is_read:
             self._cache.put(key, result)
         else:
             self._cache.clear()
         return result
 
-    async def _send(self, method, url, path, group, params, json, headers, *, retry: bool) -> Any:
+    async def _send(self, method, url, path, group, params, body, headers, *, retry: bool) -> Any:
         await self._pacer.acquire()
         try:
             async with httpx.AsyncClient(
@@ -147,7 +151,7 @@ class XanoClient:
                 transport=self._transport,
                 verify=system_ssl_context(),
             ) as http:
-                response = await http.request(method, url, params=params, json=json, headers=headers)
+                response = await http.request(method, url, params=params, headers=headers, **body)
         except httpx.TimeoutException as exc:
             logger.warning("Tempo limite excedido: %s %s", method, path)
             raise ServiceUnavailableError(detail=f"timeout: {exc!r}") from exc
@@ -158,7 +162,7 @@ class XanoClient:
         if response.status_code == 429 and retry:
             logger.warning("Limite de requisições do Xano atingido; aguardando a janela: %s %s", method, path)
             await self._pacer.wait_full_window()
-            return await self._send(method, url, path, group, params, json, headers, retry=False)
+            return await self._send(method, url, path, group, params, body, headers, retry=False)
 
         body = _json_or_none(response) if response.content else None
         detail = f"{method} api:{group}{path} -> {response.status_code}"

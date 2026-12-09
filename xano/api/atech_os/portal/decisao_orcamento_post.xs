@@ -106,6 +106,20 @@ query "portal/decisao_orcamento" verb=POST {
       field_name = "id"
       field_value = $atual.id
     } as $ordem
+    function.run "atech_codigo_os" {
+      input = {os_servicos_id: $ordem.id}
+    } as $codigo
+    function.run "atech_notificar" {
+      input = {
+        destino: "tecnico_e_balcao",
+        tecnico_id: $ordem.user_id,
+        exceto_id: $eu.id,
+        tipo: "decisao",
+        titulo: ($ordem.status == "em_reparo" ? "Orçamento aprovado: " : "Orçamento recusado: ") ~ $codigo,
+        texto: $ordem.status == "em_reparo" ? "O cliente aprovou o orçamento; o reparo pode começar." : "O cliente recusou o orçamento.",
+        link: "/admin/ordens/" ~ $codigo
+      }
+    } as $avisos
   }
   response = $ordem
   guid = "0CmmiQxOOxzNZ7pfW-QYe0KqAkM"

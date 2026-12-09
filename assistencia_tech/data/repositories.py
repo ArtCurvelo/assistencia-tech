@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
+from ..models.collab import Notification, OrderMessage, OrderPhoto
+from ..models.purchasing import PurchaseOrder, Supplier, SupplierCreate
 from ..models import (
     Client,
     ClientCreate,
@@ -199,6 +201,73 @@ class PortalRepository(Protocol):
         ...
 
 
+@runtime_checkable
+class PhotoRepository(Protocol):
+    """Fotos do equipamento nas ordens (add-order-photos)."""
+
+    async def list(self, order_code: str) -> list[OrderPhoto]: ...
+
+    async def add(self, order_code: str, upload, author: str, author_id: str) -> OrderPhoto:
+        """``upload`` é um ``domain.photos.PhotoUpload`` já validado."""
+        ...
+
+    async def delete(self, order_code: str, photo_id: str) -> None: ...
+
+    async def client_list(self, client_id: str, order_code: str) -> list[OrderPhoto]:
+        """Só fotos visíveis de uma ordem do próprio cliente."""
+        ...
+
+
+@runtime_checkable
+class MessageRepository(Protocol):
+    """Mensagens entre cliente e equipe dentro da ordem (add-order-messages)."""
+
+    async def list(self, order_code: str) -> list[OrderMessage]: ...
+
+    async def add(self, order_code: str, text: str, author: str, author_id: str) -> OrderMessage: ...
+
+    async def client_list(self, client_id: str, order_code: str) -> list[OrderMessage]: ...
+
+    async def client_add(self, client_id: str, order_code: str, text: str, author: str,
+                         author_id: str) -> OrderMessage: ...
+
+
+@runtime_checkable
+class NotificationRepository(Protocol):
+    """Central de notificações do usuário autenticado (add-notification-center)."""
+
+    async def mine(self, user_id: str) -> list[Notification]:
+        """As mais recentes primeiro (no máximo 30)."""
+        ...
+
+    async def mark_read(self, user_id: str, notification_id: str | None = None) -> None:
+        """Marca uma notificação, ou todas quando ``notification_id`` é ``None``."""
+        ...
+
+
+@runtime_checkable
+class PurchasingRepository(Protocol):
+    """Fornecedores e pedidos de compra de peças (add-suppliers-purchasing)."""
+
+    async def suppliers(self) -> list[Supplier]: ...
+
+    async def create_supplier(self, data: SupplierCreate) -> Supplier: ...
+
+    async def update_supplier(self, supplier: Supplier) -> Supplier: ...
+
+    async def purchases(self) -> list[PurchaseOrder]:
+        """Pedidos do mais recente para o mais antigo."""
+        ...
+
+    async def create_purchase(self, order: PurchaseOrder) -> PurchaseOrder: ...
+
+    async def receive_purchase(self, purchase_id: str, author: str) -> PurchaseOrder:
+        """Dá entrada no estoque de todos os itens, numa só operação."""
+        ...
+
+    async def cancel_purchase(self, purchase_id: str, reason: str, author: str) -> PurchaseOrder: ...
+
+
 @dataclass(frozen=True)
 class DataGateway:
     """Agrupa os repositórios de uma fonte de dados."""
@@ -216,3 +285,7 @@ class DataGateway:
     # Com contas remotas (Xano), técnicos são contas com perfil técnico e o
     # autocadastro cria cliente e conta numa só chamada (``auth.signup_client``).
     remote_accounts: bool = False
+    photos: PhotoRepository | None = None
+    messages: MessageRepository | None = None
+    notifications: NotificationRepository | None = None
+    purchasing: PurchasingRepository | None = None

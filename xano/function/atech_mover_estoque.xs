@@ -56,6 +56,20 @@ function "atech_mover_estoque" {
         observacao: $input.observacao
       }
     } as $movimento
+    // Estoque no mínimo depois de uma saída: avisa o balcão (add-notification-center).
+    conditional {
+      if ($input.tipo == "saida" && $saldo <= $peca.estoque_minimo) {
+        function.run "atech_notificar" {
+          input = {
+            destino: "balcao",
+            tipo: "estoque",
+            titulo: "Estoque baixo: " ~ $peca.nome,
+            texto: $saldo <= 0 ? "Esgotada." : "Restam " ~ $saldo ~ " (mínimo " ~ $peca.estoque_minimo ~ ").",
+            link: "/admin/estoque"
+          }
+        } as $avisos
+      }
+    }
   }
   response = $atualizada
   guid = "xJ-alUeMXmHs4k9hQaPQKNTB3PA"

@@ -46,6 +46,8 @@ class XanoRepository:
         path_params: Mapping[str, Any] | None = None,
         params: dict[str, Any] | None = None,
         json: Any = None,
+        data: dict[str, Any] | None = None,
+        files: dict[str, Any] | None = None,
     ) -> Any:
         contract = require_contract(operation, self._registry)
         path = contract.path.format(**(path_params or {}))
@@ -55,6 +57,8 @@ class XanoRepository:
             path,
             params=params,
             json=json,
+            data=data,
+            files=files,
             authenticated=not contract.public,
         )
 
