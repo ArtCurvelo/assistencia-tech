@@ -1,0 +1,26 @@
+# Tasks
+
+## 1. Projeto
+
+- [x] 1.1 Projeto Expo com TypeScript em `mobile/`, navegação e tema da marca.
+- [x] 1.2 Cliente da API do Xano em `src/api/` com conversão das respostas e tratamento de erros; sessão no armazenamento seguro.
+- [x] 1.3 Fonte de dados de demonstração com as mesmas operações.
+
+## 2. Telas
+
+- [x] 2.1 Entrar (conta de cliente ou modo demonstração) e sair.
+- [x] 2.2 Minhas ordens com situação, aparelho e previsão; puxar para atualizar.
+- [x] 2.3 Detalhe: aparelho, linha do tempo, orçamento com aprovar ou recusar com motivo, fotos, conversa e avaliação.
+- [x] 2.4 Avisos com contador, abrir a ordem do aviso e marcar todas como lidas.
+
+## 3. Verificação
+
+- [x] 3.1 `tsc --noEmit`, testes da conversão das respostas, telas conferidas no navegador no modo demonstração, `openspec validate --strict`.
+- [ ] 3.2 Abrir no celular pelo Expo Go e entrar com uma conta de cliente real. Pendente: depende do aparelho e da senha do usuário.
+
+## Registro de verificação (2026-12-09)
+
+- **Tipos:** `npm run typecheck` sem erros.
+- **Testes:** `npm test`, 7 de 7 (conversão das respostas do Xano com addons, página de avisos, código da ordem no horário de Brasília, regras do modo demonstração).
+- **Navegador (modo demonstração, 375×812):** entrar vazio é recusado; lista com 4 ordens e sino com 2; recusar sem motivo é bloqueado com o aviso no próprio orçamento; aprovar muda para Em reparo e atualiza a linha do tempo; mensagem enviada aparece e o campo é limpo; abrir um aviso leva à ordem certa e o sino cai para 1; avaliar com 10 mostra "Sua avaliação"; Sair volta à tela de entrar; nenhum erro no console.
+- **Não verificado:** entrada com conta real no Xano e uso no celular pelo Expo Go (exigem a senha de uma conta de cliente e o aparelho).

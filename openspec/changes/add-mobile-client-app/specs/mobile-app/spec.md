@@ -1,0 +1,63 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Sessão do cliente no aplicativo
+
+O aplicativo SHALL permitir que um cliente entre com o e-mail e a senha da conta do portal. Contas que não são de cliente MUST ser recusadas com uma mensagem que indique o site. O token SHALL ficar no armazenamento seguro do aparelho, e a senha MUST NOT ser guardada. "Sair" e uma recusa do token pelo servidor SHALL apagar a sessão e voltar à tela de entrar.
+
+#### Scenario: Cliente entra
+- **WHEN** a cliente informa o e-mail e a senha corretos da conta do portal
+- **THEN** o app abre "Minhas ordens" e, ao ser aberto de novo, continua conectado
+
+#### Scenario: Conta da equipe
+- **WHEN** um técnico tenta entrar pelo app
+- **THEN** o app recusa a entrada e informa que a equipe usa o site
+
+#### Scenario: Sessão expirada
+- **WHEN** o servidor recusa o token salvo
+- **THEN** o app apaga a sessão e volta à tela de entrar
+
+### Requirement: Ordens do cliente
+
+O aplicativo SHALL listar as ordens do cliente com código, aparelho, situação e previsão de entrega, e mostrar o detalhe de cada uma: problema relatado, diagnóstico, itens e total do orçamento e linha do tempo. Os dados MUST vir do backend a cada abertura ou atualização, que decide quais ordens pertencem ao cliente.
+
+#### Scenario: Lista de ordens
+- **WHEN** a cliente abre o app
+- **THEN** vê as próprias ordens, da mais recente para a mais antiga, com a situação de cada uma
+
+#### Scenario: Atualizar
+- **WHEN** a cliente puxa a lista para baixo
+- **THEN** o app busca as ordens de novo no servidor
+
+### Requirement: Orçamento, fotos, conversa e avaliação pelo aplicativo
+
+No detalhe de uma ordem em "Aguardando aprovação", o aplicativo SHALL permitir aprovar ou recusar o orçamento; recusar MUST exigir um motivo. O aplicativo SHALL mostrar somente as fotos que o backend devolver ao cliente, permitir conversar com a assistência (exceto em ordem cancelada) e avaliar de 0 a 10 uma ordem entregue ainda não avaliada. Erros de regra SHALL ser mostrados com a mensagem do servidor.
+
+#### Scenario: Aprovar o orçamento
+- **WHEN** a cliente toca em "Aprovar orçamento" numa ordem aguardando aprovação
+- **THEN** a ordem passa para "Em reparo" e a tela é atualizada
+
+#### Scenario: Recusar sem motivo
+- **WHEN** a cliente tenta recusar o orçamento sem escrever o motivo
+- **THEN** o app não envia e pede o motivo
+
+#### Scenario: Conversa
+- **WHEN** a cliente envia uma mensagem pela ordem
+- **THEN** a mensagem aparece na conversa e a equipe é avisada pelo backend
+
+### Requirement: Avisos no aplicativo
+
+O aplicativo SHALL mostrar os avisos da conta com o número de não lidos, abrir a ordem a que o aviso se refere marcando-o como lido e marcar todos como lidos. Os avisos SHALL ser buscados ao abrir a tela e ao atualizar, sem consultas periódicas ao servidor.
+
+#### Scenario: Abrir um aviso
+- **WHEN** a cliente toca no aviso "Nova mensagem na OS-2026-00125"
+- **THEN** o app abre essa ordem e o aviso deixa de contar como não lido
+
+### Requirement: Modo demonstração do aplicativo
+
+O aplicativo SHALL oferecer, na tela de entrar, um modo demonstração com uma cliente e ordens fictícias em memória, com as mesmas operações da conta real. No modo demonstração, nenhum dado MUST ser enviado ao servidor.
+
+#### Scenario: Apresentar sem internet
+- **WHEN** alguém toca em "Ver demonstração" sem conexão
+- **THEN** o app mostra as ordens fictícias e permite aprovar orçamento, conversar e avaliar
