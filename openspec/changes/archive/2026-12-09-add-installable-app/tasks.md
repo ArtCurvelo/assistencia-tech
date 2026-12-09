@@ -8,8 +8,8 @@
 
 ## 2. Verificação
 
-- [ ] 2.1 Conferir no navegador o manifesto, o registro do service worker e a página sem conexão; `openspec validate --strict`.
-- [ ] 2.2 Instalar no celular a partir do site publicado (após o envio ao GitHub autorizado).
+- [x] 2.1 Conferir no navegador o manifesto, o registro do service worker e a página sem conexão; `openspec validate --strict` (a página sem conexão foi conferida no ar, mas não com a rede cortada).
+- [ ] 2.2 Instalar no celular a partir do site publicado (após o envio ao GitHub autorizado). Pendente: site publicado em 09/12, falta o teste no aparelho.
 
 ## Registro de verificação (2026-12-09)
 

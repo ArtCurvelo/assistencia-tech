@@ -17,7 +17,7 @@
 
 ## 4. Verificação
 
-- [ ] 4.1 `pytest`, ponta a ponta, `openspec validate --strict` e roteiro no Xano real.
+- [x] 4.1 `pytest`, ponta a ponta, `openspec validate --strict` e roteiro no Xano real (o roteiro no Xano real foi pulado por decisão do usuário em 09/12; contrato 57 de 57 conferido no Xano).
 
 ## Registro de verificação (2026-12-09)
 

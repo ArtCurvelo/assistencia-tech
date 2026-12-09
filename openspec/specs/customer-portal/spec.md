@@ -112,3 +112,27 @@ O portal SHALL permitir que o cliente solicite atendimento para um equipamento p
 #### Scenario: Equipamento de outro cliente
 - **WHEN** um cliente tenta solicitar atendimento para um equipamento que não é dele
 - **THEN** a solicitação é recusada
+
+### Requirement: Fotos no portal do cliente
+
+O detalhe da ordem no portal SHALL mostrar as fotos da ordem marcadas como visíveis para o cliente. O cliente MUST NOT ver fotos ocultas nem fotos de ordens de outros clientes, e MUST NOT anexar ou remover fotos.
+
+#### Scenario: Foto oculta
+- **WHEN** o técnico anexa uma foto interna sem marcar "Mostrar ao cliente"
+- **THEN** a foto aparece para a equipe, mas não no portal do cliente
+
+#### Scenario: Ordem de outro cliente
+- **WHEN** um cliente pede as fotos de uma ordem que não é dele
+- **THEN** a resposta é "ordem não encontrada"
+
+### Requirement: Conversa do cliente no portal
+
+O detalhe da ordem no portal SHALL mostrar a conversa com a assistência e SHALL permitir que o cliente escreva mensagens de 1 a 1000 caracteres nas próprias ordens que não estejam canceladas. Cada mensagem do cliente SHALL avisar o técnico da ordem, os administradores e os atendentes. O cliente MUST NOT ler nem escrever na conversa de ordens de outros clientes.
+
+#### Scenario: Pergunta da cliente
+- **WHEN** a cliente pergunta a previsão de entrega pelo portal
+- **THEN** a mensagem aparece na conversa e o técnico da ordem recebe o aviso no sino
+
+#### Scenario: Ordem de outro cliente
+- **WHEN** um cliente tenta escrever numa ordem que não é dele
+- **THEN** a resposta é "ordem não encontrada"

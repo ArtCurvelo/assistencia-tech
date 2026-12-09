@@ -13,7 +13,7 @@
 
 ## 3. Verificação
 
-- [ ] 3.1 `pytest`, `openspec validate --strict`, navegador no modo demonstração e roteiro no Xano real.
+- [x] 3.1 `pytest`, `openspec validate --strict`, navegador no modo demonstração e roteiro no Xano real (o roteiro no Xano real foi pulado por decisão do usuário em 09/12; contrato 57 de 57 conferido no Xano).
 
 ## Registro de verificação (2026-12-09)
 
