@@ -125,3 +125,12 @@ def test_status_chips_count_rows_and_mark_the_active_status():
     ]
     # O status escolhido continua visível mesmo sem linhas, para poder ser desmarcado.
     assert status_chips([], ["Recebido"], "Recebido") == [{"status": "Recebido", "count": "0", "active": "1"}]
+
+
+async def test_catalog_without_orders_still_has_the_names_an_order_page_needs():
+    gateway = build_demo_gateway(year_provider=lambda: 2026)
+    catalog = await load_catalog(gateway, ADMIN, with_orders=False)
+    assert catalog.orders == []
+    assert catalog.clients and catalog.equipment and catalog.technicians
+    order = (await gateway.orders.list())[0]
+    assert order_row(order, catalog)["client"] != ""

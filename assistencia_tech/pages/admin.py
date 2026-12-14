@@ -66,7 +66,7 @@ def _create_form() -> rx.Component:
                   "Obrigatória para técnicos."),
             field("Senha provisória", text_input("password", "Mín. 8 caracteres, letras e números",
                                                  type="password", required=True,
-                                                 custom_attrs={"autocomplete": "new-password"})),
+                                                 custom_attrs={"autoComplete": "new-password"})),
             columns=rx.breakpoints(initial="1", md="2", xl="5"),
             spacing="3",
             width="100%",
@@ -116,7 +116,7 @@ def staff_page() -> rx.Component:
             rx.form(
                 field("Nova senha provisória", text_input("password", "Mín. 8 caracteres, letras e números",
                                                           type="password", required=True,
-                                                          custom_attrs={"autocomplete": "new-password"})),
+                                                          custom_attrs={"autoComplete": "new-password"})),
                 dialog_actions("Redefinir senha"),
                 on_submit=StaffState.save_password,
                 key=StaffState.password_key,

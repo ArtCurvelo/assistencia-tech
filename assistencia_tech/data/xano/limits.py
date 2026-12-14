@@ -27,6 +27,9 @@ Sleep = Callable[[float], Any]
 DEFAULT_MAX_REQUESTS = 10
 DEFAULT_WINDOW_SECONDS = 20.0
 DEFAULT_CACHE_SECONDS = 15.0
+# Cadastros que quase não mudam (clientes, equipamentos, técnicos, peças) ficam mais
+# tempo: abrir uma ordem logo depois da lista não gasta de novo o limite do Xano.
+REFERENCE_CACHE_SECONDS = 60.0
 
 
 class RequestPacer:
@@ -78,15 +81,17 @@ class ResponseCache:
         entry = self._entries.get(key)
         if entry is None:
             return False, None
-        stored_at, value = entry
-        if self._clock() - stored_at > self.ttl:
+        expires_at, value = entry
+        if self._clock() > expires_at:
             del self._entries[key]
             return False, None
         return True, value
 
-    def put(self, key: tuple, value: Any) -> None:
-        if self.ttl > 0:
-            self._entries[key] = (self._clock(), value)
+    def put(self, key: tuple, value: Any, ttl: float | None = None) -> None:
+        """Guarda por ``ttl`` segundos (o padrão do cache quando não informado)."""
+        ttl = self.ttl if ttl is None else ttl
+        if ttl > 0:
+            self._entries[key] = (self._clock() + ttl, value)
 
     def clear(self) -> None:
         self._entries.clear()

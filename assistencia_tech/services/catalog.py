@@ -26,15 +26,24 @@ class Catalog:
         object.__setattr__(self, "technicians_by_id", {t.id: t for t in self.technicians})
 
 
-async def load_catalog(gateway: DataGateway, principal: Principal | None) -> Catalog:
+async def _no_orders() -> list:
+    return []
+
+
+async def load_catalog(gateway: DataGateway, principal: Principal | None, *, with_orders: bool = True) -> Catalog:
+    """Cadastros para montar as telas. ``with_orders=False`` pula a lista de ordens.
+
+    O detalhe de uma ordem só precisa dos nomes de cliente, equipamento e técnico;
+    sem a lista de todas as ordens, ele gasta uma chamada a menos do limite do Xano.
+    """
     require(principal, Permission.DASHBOARD_VIEW)
-    # As quatro listas não dependem umas das outras: buscadas ao mesmo tempo, a tela
-    # espera uma ida ao Xano em vez de quatro em sequência. O limite de requisições
+    # As listas não dependem umas das outras: buscadas ao mesmo tempo, a tela
+    # espera uma ida ao Xano em vez de várias em sequência. O limite de requisições
     # continua respeitado pelo ``RequestPacer`` do cliente HTTP.
     clients, equipment, technicians, orders = await asyncio.gather(
         gateway.clients.list(),
         gateway.equipment.list(),
         gateway.technicians.list(),
-        gateway.orders.list(),
+        gateway.orders.list() if with_orders else _no_orders(),
     )
     return Catalog(clients=clients, equipment=equipment, technicians=technicians, orders=orders)

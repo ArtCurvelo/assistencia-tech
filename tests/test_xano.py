@@ -257,6 +257,23 @@ async def test_reads_are_cached_per_token_and_writes_clear_the_cache():
     assert calls == ["GET", "GET", "POST", "GET"]
 
 
+async def test_reference_lists_stay_cached_longer_than_orders():
+    fake = FakeTime()
+    calls = []
+    client = paced_client(lambda r: calls.append(r.url.path) or httpx.Response(200, json=[]), fake)
+    use_backend_token("equipe")
+    await client.request("GET", "g", "/cliente")
+    await client.request("GET", "g", "/os_servicos")
+    fake.now = 40  # depois do cache curto (15 s), antes do longo (60 s)
+    await client.request("GET", "g", "/cliente")
+    await client.request("GET", "g", "/os_servicos")
+    assert [p.rsplit("/", 1)[-1] for p in calls] == ["cliente", "os_servicos", "os_servicos"]
+    # Uma escrita continua limpando tudo, inclusive as listas de cadastro.
+    await client.request("POST", "g", "/cliente", json={})
+    await client.request("GET", "g", "/cliente")
+    assert calls[-1].endswith("/cliente") and len(calls) == 5
+
+
 async def test_429_waits_for_the_window_and_retries_once():
     fake = FakeTime()
     responses = iter([httpx.Response(429, json={"message": "limit"}), httpx.Response(200, json={"ok": 1})])

@@ -74,8 +74,8 @@ def portal_page() -> rx.Component:
                       PortalState.my_orders, _order_row, "Nenhuma ordem de serviço."),
                 rx.box(
                     empty_state("Você ainda não possui ordens de serviço."),
-                    rx.text("Para solicitar um atendimento, leve o equipamento à assistência; a ordem aparecerá "
-                            "aqui assim que for aberta.", class_name="muted tiny"),
+                    rx.text("Para pedir um atendimento, use “Solicitar atendimento” nesta página ou leve o "
+                            "equipamento à assistência; a ordem aparecerá aqui assim que for aberta.", class_name="muted tiny"),
                     rx.link("Conheça nossos serviços →", href="/servicos", class_name="accent-link"),
                 ),
             ),
@@ -167,7 +167,7 @@ def _request_panel() -> rx.Component:
                 reset_on_submit=False,
                 class_name="stack-form",
             ),
-            rx.text("Cadastre um equipamento acima para solicitar atendimento.", class_name="muted"),
+            rx.text("Cadastre um equipamento em “Meus equipamentos” para solicitar atendimento.", class_name="muted"),
         ),
     )
 
@@ -194,7 +194,7 @@ def _privacy_panel() -> rx.Component:
             PortalState.set_delete_open,
             rx.form(
                 field("Sua senha", rx.input(name="password", type="password", required=True, class_name="input",
-                                            custom_attrs={"autocomplete": "current-password"})),
+                                            custom_attrs={"autoComplete": "current-password"})),
                 field("Digite EXCLUIR para confirmar", rx.input(name="confirmation", required=True,
                                                                 class_name="input", placeholder="EXCLUIR")),
                 dialog_actions("Excluir definitivamente"),

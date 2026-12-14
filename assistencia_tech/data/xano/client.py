@@ -33,7 +33,12 @@ from ..errors import (
     ValidationError,
 )
 from ..request_context import current_backend_token
-from .limits import RequestPacer, ResponseCache
+from .limits import REFERENCE_CACHE_SECONDS, RequestPacer, ResponseCache
+
+# Listas de cadastro que mudam pouco: ficam mais tempo no cache de leituras.
+# Ordens, notificações, mensagens e fotos continuam com o cache curto, para um
+# pedido feito pelo aplicativo aparecer logo no sino da equipe.
+REFERENCE_PATHS = frozenset({"/cliente", "/item_cliente", "/tecnicos", "/usuarios", "/pecas"})
 from .tls import system_ssl_context
 
 logger = logging.getLogger(__name__)
@@ -159,7 +164,7 @@ class XanoClient:
         body = {"files": files, "data": data} if files else {"json": json}
         result = await self._send(method, url, path, group, params, body, headers, retry=True)
         if is_read:
-            self._cache.put(key, result)
+            self._cache.put(key, result, REFERENCE_CACHE_SECONDS if path in REFERENCE_PATHS else None)
         else:
             self._cache.clear()
         return result

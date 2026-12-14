@@ -103,7 +103,7 @@ class PurchasingState(AdminState):
                 raise ValidationError(f"Um pedido pode ter no máximo {rules.MAX_ITEMS} peças.")
             qty = int(self.line_qty.strip() or "0")
             if not 1 <= qty <= 10000:
-                raise ValidationError("A quantidade deve ser de 1 a 10000.")
+                raise ValidationError("A quantidade deve ser de 1 a 10.000.")
             cost = parse_brl(self.line_cost)
             if cost <= 0:
                 raise ValidationError("Informe o custo unitário.")

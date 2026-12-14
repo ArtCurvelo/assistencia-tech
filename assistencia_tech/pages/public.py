@@ -112,7 +112,7 @@ def tracking_box(state=TrackingState) -> rx.Component:
             rx.text("Consulte uma ordem de serviço usando o código fornecido no atendimento.", class_name="muted"),
         ),
         rx.box(
-            rx.el.label("Código da Ordem de Serviço", html_for="tracking-code", class_name="form-label"),
+            rx.el.label("Código da ordem de serviço", html_for="tracking-code", class_name="form-label"),
             rx.input(id="tracking-code", value=state.tracking_code,
                      on_change=state.set_tracking_code, placeholder="Ex.: OS-2026-00125", class_name="input"),
             rx.button("Consultar", on_click=state.lookup_order, class_name="btn btn-primary"),
@@ -314,9 +314,9 @@ def _demo_access() -> rx.Component:
 
 def login_page() -> rx.Component:
     form = rx.form(
-        _auth_input("E-mail", "email", type="email", placeholder="seu@email.com", custom_attrs={"autocomplete": "username"}),
+        _auth_input("E-mail", "email", type="email", placeholder="seu@email.com", custom_attrs={"autoComplete": "username"}),
         _auth_input("Senha", "password", type="password", placeholder="Digite sua senha",
-                    custom_attrs={"autocomplete": "current-password"}),
+                    custom_attrs={"autoComplete": "current-password"}),
         _auth_submit("Entrar"),
         on_submit=LoginState.login,
         reset_on_submit=False,
@@ -336,13 +336,13 @@ def login_page() -> rx.Component:
 
 def register_page() -> rx.Component:
     form = rx.form(
-        _auth_input("Nome completo", "name", placeholder="Seu nome", custom_attrs={"autocomplete": "name"}),
+        _auth_input("Nome completo", "name", placeholder="Seu nome", custom_attrs={"autoComplete": "name"}),
         _auth_input("CPF", "cpf", "Com ou sem pontuação.", placeholder="000.000.000-00"),
-        _auth_input("E-mail", "email", type="email", placeholder="seu@email.com", custom_attrs={"autocomplete": "email"}),
-        _auth_input("Telefone", "phone", "Com DDD.", placeholder="(11) 98765-4321", custom_attrs={"autocomplete": "tel"}),
+        _auth_input("E-mail", "email", type="email", placeholder="seu@email.com", custom_attrs={"autoComplete": "email"}),
+        _auth_input("Telefone", "phone", "Com DDD.", placeholder="(11) 98765-4321", custom_attrs={"autoComplete": "tel"}),
         _auth_input("Senha", "password", "Mínimo de 8 caracteres, com letras e números.", type="password",
-                    custom_attrs={"autocomplete": "new-password"}),
-        _auth_input("Confirme a senha", "password_confirm", type="password", custom_attrs={"autocomplete": "new-password"}),
+                    custom_attrs={"autoComplete": "new-password"}),
+        _auth_input("Confirme a senha", "password_confirm", type="password", custom_attrs={"autoComplete": "new-password"}),
         _auth_submit("Criar conta"),
         on_submit=RegisterState.register,
         reset_on_submit=False,

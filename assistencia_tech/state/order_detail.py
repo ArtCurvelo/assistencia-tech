@@ -56,7 +56,8 @@ class OrderDetailState(AdminState):
 
     async def _show(self, order: ServiceOrder) -> None:
         principal = await self._current()
-        catalog, parts = await asyncio.gather(load_catalog(self._gateway(), principal), self._stock_parts(principal))
+        catalog, parts = await asyncio.gather(load_catalog(self._gateway(), principal, with_orders=False),
+                                             self._stock_parts(principal))
         self._apply_stock_summary(parts)
         self.code = order.code
         self.order = order_row(order, catalog)

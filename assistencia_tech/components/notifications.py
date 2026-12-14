@@ -31,7 +31,8 @@ def notification_bell() -> rx.Component:
                         rx.text(rx.cond(N.unread > 9, "9+", N.unread.to_string()), class_name="bell-badge")),
                 class_name="bell-btn",
                 type="button",
-                aria_label=rx.cond(N.unread > 0, "Notificações: " + N.unread.to_string() + " não lidas",
+                aria_label=rx.cond(N.unread > 0, "Notificações: " + N.unread.to_string()
+                                   + rx.cond(N.unread == 1, " não lida", " não lidas"),
                                    "Notificações"),
             ),
         ),
