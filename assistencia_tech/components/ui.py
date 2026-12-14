@@ -88,6 +88,44 @@ def empty_state(message: str) -> rx.Component:
     return rx.box(rx.text(message, class_name="muted"), class_name="empty-state")
 
 
+def list_toolbar(*children) -> rx.Component:
+    """Busca e filtros de uma lista numa linha alinhada (empilhados no celular)."""
+    return rx.box(*children, class_name="list-toolbar", role="search")
+
+
+def list_summary(text, show_clear, on_clear) -> rx.Component:
+    """Quantas linhas aparecem e, com filtro ativo, o botão para limpar."""
+    return rx.flex(
+        rx.text(text, aria_live="polite"),
+        rx.cond(show_clear, rx.el.button("✕ Limpar filtros", type="button", class_name="clear-filters",
+                                         on_click=on_clear)),
+        class_name="list-summary",
+    )
+
+
+def lookup_result(found, missing, error: str, content: rx.Component, not_found: rx.Component,
+                  loading_message: str) -> rx.Component:
+    """Conteúdo, "não encontrado" ou "carregando", sem anunciar falta antes de a busca terminar.
+
+    ``missing`` só vira verdadeiro quando o backend responde que o registro não existe;
+    até lá a página mostra o carregamento. Com erro de acesso, o aviso de erro da página basta.
+    """
+    return rx.cond(
+        found,
+        content,
+        rx.cond(
+            error == "",
+            rx.cond(
+                missing,
+                not_found,
+                rx.box(rx.flex(rx.spinner(size="3"), rx.text(loading_message, class_name="muted"),
+                               gap="12px", align="center", justify="center"),
+                       class_name="empty-state", role="status"),
+            ),
+        ),
+    )
+
+
 def panel(*children, **props) -> rx.Component:
     return rx.box(*children, class_name="panel-card " + props.pop("class_name", ""), **props)
 

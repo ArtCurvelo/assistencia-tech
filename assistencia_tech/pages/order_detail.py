@@ -8,6 +8,7 @@ from ..components import (
     admin_shell,
     dialog_actions,
     empty_state,
+    lookup_result,
     field,
     form_dialog,
     options_select,
@@ -186,8 +187,8 @@ def _item_row(item) -> rx.Component:
         rx.table.cell(item["kind"]),
         rx.table.cell(item["description"]),
         rx.table.cell(item["quantity"]),
-        rx.table.cell(item["unit_price"]),
-        rx.table.cell(item["subtotal"]),
+        rx.table.cell(item["unit_price"], class_name="money-cell"),
+        rx.table.cell(item["subtotal"], class_name="money-cell"),
         rx.table.cell(
             rx.cond(S.permissions["budget_editable"] == "1",
                     small_button("Remover", "danger", on_click=S.remove_item(item["id"])))
@@ -257,7 +258,7 @@ def _payment_row(payment) -> rx.Component:
     return rx.table.row(
         rx.table.cell(payment["paid_at"]),
         rx.table.cell(payment["method"]),
-        rx.table.cell(payment["amount"]),
+        rx.table.cell(payment["amount"], class_name="money-cell"),
     )
 
 
@@ -359,8 +360,10 @@ def order_detail_page() -> rx.Component:
     return admin_shell(
         rx.cond(S.found, S.code, "Ordem de serviço"),
         "Acompanhe e atualize cada etapa do atendimento.",
-        rx.cond(
+        lookup_result(
             S.found,
+            S.missing,
+            S.data_error,
             rx.vstack(
                 rx.link("🧾 Comprovante (imprimir / PDF)", href="/admin/ordens/" + S.code + "/comprovante",
                         class_name="btn btn-outline"),
@@ -378,11 +381,9 @@ def order_detail_page() -> rx.Component:
                 spacing="5",
                 width="100%",
             ),
-            rx.cond(
-                S.data_error == "",
-                panel(empty_state("Ordem de serviço não encontrada."),
-                      rx.link("← Voltar à lista de ordens", href="/admin/ordens", class_name="accent-link")),
-            ),
+            panel(empty_state("Ordem de serviço não encontrada."),
+                  rx.link("← Voltar à lista de ordens", href="/admin/ordens", class_name="accent-link")),
+            "Carregando a ordem de serviço…",
         ),
         back=("Ordens de serviço", "/admin/ordens"),
     )

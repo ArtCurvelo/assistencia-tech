@@ -12,6 +12,7 @@ from ..components import (
     form_dialog,
     options_select,
     empty_state,
+    lookup_result,
     panel,
     panel_header,
     payment_badge,
@@ -50,8 +51,8 @@ def _order_row(order) -> rx.Component:
         rx.table.cell(rx.cond(order["warranty_until"] != "", rx.text("Garantia até ", order["warranty_until"]),
                               order["due_date"])),
         rx.table.cell(order["updated_at"]),
-        rx.table.cell(order["total"]),
-        rx.table.cell(order["balance"]),
+        rx.table.cell(order["total"], class_name="money-cell"),
+        rx.table.cell(order["balance"], class_name="money-cell"),
         rx.table.cell(payment_badge(order["payment_status"], order["payment_class"])),
     )
 
@@ -210,14 +211,14 @@ def _item_row(item) -> rx.Component:
         rx.table.cell(item["kind"]),
         rx.table.cell(item["description"]),
         rx.table.cell(item["quantity"]),
-        rx.table.cell(item["unit_price"]),
-        rx.table.cell(item["subtotal"]),
+        rx.table.cell(item["unit_price"], class_name="money-cell"),
+        rx.table.cell(item["subtotal"], class_name="money-cell"),
     )
 
 
 def _payment_row(payment) -> rx.Component:
     return rx.table.row(rx.table.cell(payment["paid_at"]), rx.table.cell(payment["method"]),
-                        rx.table.cell(payment["amount"]))
+                        rx.table.cell(payment["amount"], class_name="money-cell"))
 
 
 def _event(event) -> rx.Component:
@@ -322,8 +323,10 @@ def portal_order_page() -> rx.Component:
         rx.cond(PortalOrderState.found, o["code"], "Ordem de serviço"),
         "Detalhes do seu atendimento.",
         rx.link("← Minhas ordens", href="/minha-conta", class_name="back-link"),
-        rx.cond(
+        lookup_result(
             PortalOrderState.found,
+            PortalOrderState.missing,
+            PortalOrderState.data_error,
             rx.vstack(
                 panel(
                     rx.flex(status_badge(o["status"], o["status_class"]),
@@ -366,10 +369,8 @@ def portal_order_page() -> rx.Component:
                 spacing="5",
                 width="100%",
             ),
-            rx.cond(
-                PortalOrderState.data_error == "",
-                panel(empty_state("Ordem de serviço não encontrada."),
-                      rx.link(button("Voltar às minhas ordens"), href="/minha-conta")),
-            ),
+            panel(empty_state("Ordem de serviço não encontrada."),
+                  rx.link(button("Voltar às minhas ordens"), href="/minha-conta")),
+            "Carregando a sua ordem de serviço…",
         ),
     )

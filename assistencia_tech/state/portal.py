@@ -136,6 +136,7 @@ class PortalState(AppState):
 
 class PortalOrderState(PortalState):
     found: bool = False
+    missing: bool = False  # só depois de o backend responder que não existe
     can_decide: bool = False
     refuse_open: bool = False
     order: dict[str, str] = {}
@@ -151,6 +152,7 @@ class PortalOrderState(PortalState):
     async def load_portal_order(self):
         self._clear_feedback()
         self.found = False
+        self.missing = False
         redirect = await self._guard_portal()
         if redirect is not None:
             return redirect
@@ -158,6 +160,7 @@ class PortalOrderState(PortalState):
         try:
             item = await PortalService(self._gateway(), await self._current()).my_order(code)
         except NotFoundError:
+            self.missing = True
             self.data_error = ""
             return
         except DataAccessError as error:

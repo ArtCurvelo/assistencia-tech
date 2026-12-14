@@ -5,7 +5,8 @@ from __future__ import annotations
 import reflex as rx
 
 from ..data.errors import DataAccessError
-from ..presenters import matches
+from ..models import ORDER_STATUSES
+from ..presenters import list_summary, matches, status_chips
 from ..services import OrderService
 from ..domain.permissions import Permission
 from .base import AdminState
@@ -25,15 +26,38 @@ class OrderState(AdminState):
     def _required_permission(self) -> Permission:
         return Permission.ORDERS_VIEW
 
-    @rx.var
-    def filtered_orders(self) -> list[dict[str, str]]:
+    def _matching(self, *, ignore_status: bool = False) -> list[dict[str, str]]:
         return [
             o
             for o in self.orders
-            if (self.status_filter == ALL or o["status"] == self.status_filter)
+            if (ignore_status or self.status_filter == ALL or o["status"] == self.status_filter)
             and (self.technician_filter == ALL or o["technician_id"] == self.technician_filter)
             and matches(o, self.search)
         ]
+
+    @rx.var
+    def filtered_orders(self) -> list[dict[str, str]]:
+        return self._matching()
+
+    @rx.var
+    def order_chips(self) -> list[dict[str, str]]:
+        """Atalhos de status contando as ordens que passam pelos outros filtros."""
+        return status_chips(self._matching(ignore_status=True), list(ORDER_STATUSES), self.status_filter)
+
+    @rx.var
+    def orders_summary(self) -> str:
+        return list_summary(len(self._matching()), len(self.orders), "ordem", "ordens")
+
+    @rx.var
+    def has_order_filters(self) -> bool:
+        return bool(self.search.strip()) or self.status_filter != ALL or self.technician_filter != ALL
+
+    def pick_status(self, status: str):
+        """Clicar no atalho filtra pelo status; clicar de novo mostra todos."""
+        self.status_filter = ALL if self.status_filter == status else status
+
+    def clear_filters(self):
+        self.search, self.status_filter, self.technician_filter = "", ALL, ALL
 
     @rx.var
     def equipment_options(self) -> list[dict[str, str]]:

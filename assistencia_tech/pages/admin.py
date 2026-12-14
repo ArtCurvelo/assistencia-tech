@@ -137,7 +137,7 @@ def staff_page() -> rx.Component:
 
 # ---------------------------------------------------------------- relatórios
 def _method_row(row) -> rx.Component:
-    return rx.table.row(rx.table.cell(row["method"]), rx.table.cell(row["amount"]))
+    return rx.table.row(rx.table.cell(row["method"]), rx.table.cell(row["amount"], class_name="money-cell"))
 
 
 def _technician_row(row) -> rx.Component:

@@ -33,6 +33,7 @@ LOOSE_PART = "avulsa"  # peça fora do estoque
 
 class OrderDetailState(AdminState):
     found: bool = False
+    missing: bool = False  # só depois de o backend responder que não existe
     code: str = ""
     order: dict[str, str] = {}
     diagnosis: str = ""
@@ -80,6 +81,7 @@ class OrderDetailState(AdminState):
     async def load_order(self):
         self._clear_feedback()
         self.found = False
+        self.missing = False
         redirect = await self._guard(Permission.ORDERS_VIEW)
         if redirect is not None:
             return redirect
@@ -89,6 +91,7 @@ class OrderDetailState(AdminState):
             await self._show(order)
             self.data_error = ""
         except NotFoundError:
+            self.missing = True
             self.data_error = ""
         except DataAccessError as error:
             self.data_error = error.user_message

@@ -6,7 +6,7 @@ import reflex as rx
 
 from ..data.errors import DataAccessError
 from ..domain.permissions import Permission
-from ..presenters import matches, movement_row, part_row
+from ..presenters import list_summary, matches, movement_row, part_row
 from ..services import InventoryService
 from .base import AdminState
 
@@ -54,8 +54,15 @@ class InventoryState(AdminState):
     def filtered_parts(self) -> list[dict[str, str]]:
         return [p for p in self.parts if matches(p, self.search)]
 
+    @rx.var
+    def parts_summary(self) -> str:
+        return list_summary(len(self.filtered_parts), len(self.parts), "peça", "peças")
+
     def set_search(self, value: str):
         self.search = value
+
+    def clear_search(self):
+        self.search = ""
 
     async def _act(self, action, message):
         if not self._start():

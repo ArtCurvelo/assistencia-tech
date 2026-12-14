@@ -103,3 +103,25 @@ async def test_empty_metrics_show_dash_for_every_indicator(catalog):
 
     assert set(EMPTY_METRICS) == set(dashboard_metrics(catalog))
     assert set(EMPTY_METRICS.values()) == {"—"}
+
+
+def test_list_summary_shows_total_or_filtered_count():
+    from assistencia_tech.presenters import list_summary
+
+    assert list_summary(28, 28, "ordem", "ordens") == "28 ordens"
+    assert list_summary(3, 28, "ordem", "ordens") == "Mostrando 3 de 28 ordens"
+    assert list_summary(1, 1, "cliente", "clientes") == "1 cliente"
+    assert list_summary(0, 5, "peça", "peças") == "Mostrando 0 de 5 peças"
+
+
+def test_status_chips_count_rows_and_mark_the_active_status():
+    from assistencia_tech.presenters import status_chips
+
+    rows = [{"status": "Recebido"}, {"status": "Em reparo"}, {"status": "Em reparo"}]
+    chips = status_chips(rows, ["Recebido", "Em análise", "Em reparo"], "Em reparo")
+    assert chips == [
+        {"status": "Recebido", "count": "1", "active": ""},
+        {"status": "Em reparo", "count": "2", "active": "1"},
+    ]
+    # O status escolhido continua visível mesmo sem linhas, para poder ser desmarcado.
+    assert status_chips([], ["Recebido"], "Recebido") == [{"status": "Recebido", "count": "0", "active": "1"}]

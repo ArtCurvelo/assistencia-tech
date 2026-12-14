@@ -9,6 +9,8 @@ from ..components import (
     dialog_actions,
     field,
     form_dialog,
+    list_summary,
+    list_toolbar,
     options_select,
     panel,
     panel_header,
@@ -42,7 +44,7 @@ def _part_row(part) -> rx.Component:
     return rx.table.row(
         rx.table.cell(rx.text(part["code"], class_name="code-text")),
         rx.table.cell(part["name"]),
-        rx.table.cell(part["price"]),
+        rx.table.cell(part["price"], class_name="money-cell"),
         rx.table.cell(rx.text(part["quantity"], class_name="qty-text")),
         rx.table.cell(part["min_quantity"]),
         rx.table.cell(rx.text(part["level"], class_name=part["level_class"])),
@@ -96,11 +98,12 @@ def inventory_page() -> rx.Component:
             ),
         ),
         panel(
-            panel_header(
-                "Peças",
+            panel_header("Peças"),
+            list_toolbar(
                 rx.input(value=S.search, on_change=S.set_search, placeholder="Buscar código ou nome…",
                          class_name="input search-input", aria_label="Buscar peças"),
             ),
+            list_summary(S.parts_summary, S.search != "", S.clear_search),
             table(["Código", "Nome", "Preço", "Qtd.", "Mínimo", "Situação", "Ações"], S.filtered_parts, _part_row,
                   "Nenhuma peça cadastrada."),
         ),

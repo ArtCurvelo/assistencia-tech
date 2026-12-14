@@ -5,7 +5,7 @@ from __future__ import annotations
 import reflex as rx
 
 from ..data.errors import DataAccessError
-from ..presenters import matches, order_row
+from ..presenters import list_summary, matches, order_row
 from ..services import EquipmentService, load_catalog
 from ..domain.permissions import Permission
 from .base import AdminState
@@ -40,6 +40,17 @@ class EquipmentState(AdminState):
             for e in self.equipment
             if (self.kind_filter == ALL_KINDS or e["kind"] == self.kind_filter) and matches(e, self.search)
         ]
+
+    @rx.var
+    def equipment_summary(self) -> str:
+        return list_summary(len(self.filtered_equipment), len(self.equipment), "equipamento", "equipamentos")
+
+    @rx.var
+    def has_equipment_filters(self) -> bool:
+        return bool(self.search.strip()) or self.kind_filter != ALL_KINDS
+
+    def clear_filters(self):
+        self.search, self.kind_filter = "", ALL_KINDS
 
     def set_search(self, value: str):
         self.search = value

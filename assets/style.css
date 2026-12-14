@@ -2156,3 +2156,100 @@ textarea:focus-visible,
 @media (display-mode: standalone) {
   .install-app { display: none !important; }
 }
+
+/* ------------------------------------------------------------------
+   Ajustes de layout (14/12): números dos cartões, selects e listas.
+   ------------------------------------------------------------------ */
+
+/* Números dos cartões: o tamanho segue a largura do próprio cartão, não a da
+   janela. Antes, "R$ 2.209,70" ficava maior que o cartão e vazava para o lado. */
+.stat-card { container-type: inline-size; overflow: hidden; }
+.stat-value {
+  white-space: nowrap;
+  font-size: clamp(1.05rem, 13.5cqi, 2rem);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Select do Radix com a classe .input: a regra geral .input usa display:block,
+   que jogava a seta para baixo do texto. O gatilho volta a ser uma linha. */
+.input.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: auto;
+  min-height: 46px;
+  white-space: nowrap;
+}
+.input.select-trigger > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.input.select-trigger svg { flex-shrink: 0; }
+
+/* Barra de busca e filtros das listas: busca maior e filtros lado a lado,
+   empilhados no celular. */
+.list-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.list-toolbar .search-input { max-width: none; width: 100%; }
+.list-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.clear-filters {
+  border: 0;
+  background: none;
+  color: var(--blue-light);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.clear-filters:hover, .clear-filters:focus-visible { color: var(--green); text-decoration: underline; outline: none; }
+
+/* Atalhos de status com a contagem de ordens em cada um. */
+.status-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), color var(--transition);
+}
+.status-chip:hover, .status-chip:focus-visible { border-color: var(--green); color: var(--text); outline: none; }
+.status-chip.active { border-color: var(--green); background: rgba(57, 255, 90, 0.12); color: var(--green); }
+.status-chip-count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .list-toolbar { grid-template-columns: 1fr; }
+}
+
+/* Valores em reais numa linha só ("R$ 1.240,00" não quebra entre "R$" e o número). */
+.money-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Campos de data: largura mínima para a data e o ícone do calendário caberem. */
+.rt-TextFieldRoot.input:has(input[type="date"]) { min-width: 170px; }
+input[type="date"] { color-scheme: dark; }

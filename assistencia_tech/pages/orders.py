@@ -7,6 +7,8 @@ import reflex as rx
 from ..components import (
     admin_shell,
     field,
+    list_summary,
+    list_toolbar,
     options_select,
     panel,
     panel_header,
@@ -33,7 +35,7 @@ def _row(order) -> rx.Component:
             gap="4px", wrap="wrap",
         )),
         rx.table.cell(order["due_date"]),
-        rx.table.cell(order["total"]),
+        rx.table.cell(order["total"], class_name="money-cell"),
         rx.table.cell(payment_badge(order["payment_status"], order["payment_class"])),
     )
 
@@ -83,12 +85,16 @@ def orders_page() -> rx.Component:
         rx.link("◫ Ver no quadro (Kanban) →", href="/admin/ordens/quadro", class_name="quick-action"),
         rx.cond(OrderState.can_open_orders, panel(rx.heading("Abrir ordem de serviço", size="4"), _open_form())),
         panel(
-            panel_header(
-                "Ordens registradas",
+            panel_header("Ordens registradas"),
+            list_toolbar(
+                rx.input(value=OrderState.search, on_change=OrderState.set_search,
+                         placeholder="Buscar código, cliente ou equipamento…", class_name="input search-input",
+                         aria_label="Buscar ordens"),
                 options_select("status_filter", status_options, "Status", value=OrderState.status_filter,
                                on_change=OrderState.set_status_filter),
                 rx.select.root(
-                    rx.select.trigger(placeholder="Técnico", class_name="input select-trigger"),
+                    rx.select.trigger(placeholder="Técnico", class_name="input select-trigger",
+                                      aria_label="Filtrar por técnico"),
                     rx.select.content(
                         rx.select.item("Todos os técnicos", value=ALL),
                         rx.foreach(OrderState.technicians, lambda t: rx.select.item(t["label"], value=t["value"])),
@@ -96,10 +102,22 @@ def orders_page() -> rx.Component:
                     value=OrderState.technician_filter,
                     on_change=OrderState.set_technician_filter,
                 ),
-                rx.input(value=OrderState.search, on_change=OrderState.set_search,
-                         placeholder="Buscar código, cliente ou equipamento…", class_name="input search-input",
-                         aria_label="Buscar ordens"),
             ),
+            rx.box(
+                rx.foreach(
+                    OrderState.order_chips,
+                    lambda c: rx.el.button(
+                        c["status"], rx.el.span(c["count"], class_name="status-chip-count"),
+                        type="button",
+                        class_name=rx.cond(c["active"] == "1", "status-chip active", "status-chip"),
+                        aria_pressed=rx.cond(c["active"] == "1", "true", "false"),
+                        on_click=OrderState.pick_status(c["status"]),
+                    ),
+                ),
+                class_name="status-chips",
+                aria_label="Atalhos por status",
+            ),
+            list_summary(OrderState.orders_summary, OrderState.has_order_filters, OrderState.clear_filters),
             table(["Código", "Cliente", "Equipamento", "Técnico", "Status", "Previsão", "Total", "Pagamento"],
                   OrderState.filtered_orders, _row, "Nenhuma ordem encontrada."),
         ),

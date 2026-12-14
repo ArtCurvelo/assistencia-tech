@@ -35,6 +35,27 @@ def search_key(*parts: str) -> str:
     return f"{text} {only_digits(text)}"
 
 
+def list_summary(shown: int, total: int, singular: str, plural: str) -> str:
+    """Contagem exibida acima das listas: "28 ordens" ou "Mostrando 3 de 28 ordens"."""
+    noun = singular if total == 1 else plural
+    if shown == total:
+        return f"{total} {noun}"
+    return f"Mostrando {shown} de {total} {noun}"
+
+
+def status_chips(rows: list[Row], statuses: list[str], active: str) -> list[Row]:
+    """Atalhos de status com a quantidade de linhas em cada um (só os que têm alguma)."""
+    counts = {s: 0 for s in statuses}
+    for row in rows:
+        if row.get("status") in counts:
+            counts[row["status"]] += 1
+    return [
+        {"status": s, "count": str(n), "active": "1" if s == active else ""}
+        for s, n in counts.items()
+        if n or s == active
+    ]
+
+
 def matches(row: Row, query: str) -> bool:
     query = query.strip().casefold()
     if not query:

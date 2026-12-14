@@ -5,7 +5,7 @@ from __future__ import annotations
 import reflex as rx
 
 from ..data.errors import DataAccessError, NotFoundError
-from ..presenters import client_row, equipment_row, matches, order_row
+from ..presenters import client_row, equipment_row, list_summary, matches, order_row
 from ..services import ClientService, load_catalog
 from ..domain.permissions import Permission
 from .base import AdminState
@@ -30,8 +30,15 @@ class ClientState(AdminState):
     def filtered_clients(self) -> list[dict[str, str]]:
         return [c for c in self.clients if matches(c, self.search)]
 
+    @rx.var
+    def clients_summary(self) -> str:
+        return list_summary(len(self.filtered_clients), len(self.clients), "cliente", "clientes")
+
     def set_search(self, value: str):
         self.search = value
+
+    def clear_search(self):
+        self.search = ""
 
     # ------------------------------------------------------------ cadastro
     async def add_client(self, form_data: dict):
@@ -99,6 +106,7 @@ class ClientState(AdminState):
 
 class ClientDetailState(AdminState):
     found: bool = False
+    missing: bool = False  # só depois de o backend responder que não existe
     client: dict[str, str] = {}
     client_equipment: list[dict[str, str]] = []
     client_orders: list[dict[str, str]] = []
@@ -106,6 +114,7 @@ class ClientDetailState(AdminState):
     async def load_client(self):
         self._clear_feedback()
         self.found = False
+        self.missing = False
         redirect = await self._guard(Permission.CLIENTS_VIEW)
         if redirect is not None:
             return redirect
@@ -115,6 +124,7 @@ class ClientDetailState(AdminState):
             detail = await ClientService(gateway, await self._current()).detail(client_id)
             catalog = await load_catalog(gateway, await self._current())
         except NotFoundError:
+            self.missing = True
             self.data_error = ""
             return
         except DataAccessError as error:

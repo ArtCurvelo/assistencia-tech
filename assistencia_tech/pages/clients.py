@@ -9,6 +9,9 @@ from ..components import (
     confirm_dialog,
     dialog_actions,
     empty_state,
+    list_summary,
+    list_toolbar,
+    lookup_result,
     field,
     form_dialog,
     panel,
@@ -79,12 +82,13 @@ def clients_page() -> rx.Component:
             ),
         ),
         panel(
-            panel_header(
-                "Lista de clientes",
+            panel_header("Lista de clientes"),
+            list_toolbar(
                 rx.input(value=ClientState.search, on_change=ClientState.set_search,
                          placeholder="Buscar por nome, e-mail, CPF ou telefone…", class_name="input search-input",
                          aria_label="Buscar clientes"),
             ),
+            list_summary(ClientState.clients_summary, ClientState.search != "", ClientState.clear_search),
             table(["Nome", "CPF", "E-mail", "Telefone", "Ações"], ClientState.filtered_clients, _client_row,
                   "Nenhum cliente encontrado."),
         ),
@@ -122,7 +126,7 @@ def _detail_order_row(order) -> rx.Component:
         rx.table.cell(order["opened_at"]),
         rx.table.cell(order["equipment"]),
         rx.table.cell(status_badge(order["status"], order["status_class"])),
-        rx.table.cell(order["total"]),
+        rx.table.cell(order["total"], class_name="money-cell"),
         rx.table.cell(payment_badge(order["payment_status"], order["payment_class"])),
     )
 
@@ -136,8 +140,10 @@ def client_detail_page() -> rx.Component:
     return admin_shell(
         rx.cond(ClientDetailState.found, c["name"], "Cliente"),
         "Dados do cliente e histórico de atendimentos.",
-        rx.cond(
+        lookup_result(
             ClientDetailState.found,
+            ClientDetailState.missing,
+            ClientDetailState.data_error,
             rx.vstack(
                 panel(
                     rx.grid(_info("CPF", c["cpf"]), _info("E-mail", c["email"]), _info("Telefone", c["phone"]),
@@ -157,11 +163,9 @@ def client_detail_page() -> rx.Component:
                 spacing="5",
                 width="100%",
             ),
-            rx.cond(
-                ClientDetailState.data_error == "",
-                panel(empty_state("Cliente não encontrado."),
-                      rx.link("← Voltar à lista de clientes", href="/admin/clientes", class_name="accent-link")),
-            ),
+            panel(empty_state("Cliente não encontrado."),
+                  rx.link("← Voltar à lista de clientes", href="/admin/clientes", class_name="accent-link")),
+            "Carregando o cliente…",
         ),
         back=("Clientes", "/admin/clientes"),
     )

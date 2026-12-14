@@ -32,6 +32,7 @@ class ReceiptState(AppState):
     """Comprovante emitido pela equipe (permissão de consultar ordens)."""
 
     found: bool = False
+    missing: bool = False  # só depois de o backend responder que não existe
     back_href: str = "/admin/ordens"
     receipt: dict[str, str] = {}
     items: list[dict[str, str]] = []
@@ -40,6 +41,7 @@ class ReceiptState(AppState):
 
     async def load_receipt(self):
         self.found = False
+        self.missing = False
         redirect = await self._guard(Permission.ORDERS_VIEW)
         if redirect is not None:
             return redirect
@@ -48,6 +50,7 @@ class ReceiptState(AppState):
         try:
             order, client, equipment = await OrderService(self._gateway(), await self._current()).receipt(code)
         except NotFoundError:
+            self.missing = True
             self.data_error = ""
             return
         except DataAccessError as error:
@@ -60,6 +63,7 @@ class PortalReceiptState(PortalState):
     """Comprovante de uma ordem do próprio cliente, pelo portal."""
 
     found: bool = False
+    missing: bool = False  # só depois de o backend responder que não existe
     back_href: str = "/minha-conta"
     receipt: dict[str, str] = {}
     items: list[dict[str, str]] = []
@@ -68,6 +72,7 @@ class PortalReceiptState(PortalState):
 
     async def load_portal_receipt(self):
         self.found = False
+        self.missing = False
         redirect = await self._guard_portal()
         if redirect is not None:
             return redirect
@@ -78,6 +83,7 @@ class PortalReceiptState(PortalState):
             item = await service.my_order(code)  # ordens de outros clientes: "não encontrada"
             client = await service.account()
         except NotFoundError:
+            self.missing = True
             self.data_error = ""
             return
         except DataAccessError as error:

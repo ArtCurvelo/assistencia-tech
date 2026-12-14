@@ -172,7 +172,7 @@ def dashboard_page() -> rx.Component:
             stat_card(m["receivable"], "Valor a receber", "Saldo das ordens não canceladas"),
             stat_card(m["received_month"], "Recebido no mês", "Pagamentos registrados neste mês"),
             stat_card(m["nps"], "NPS (90 dias)", rx.fragment(m["nps_count"], " avaliação(ões) de clientes")),
-            columns=rx.breakpoints(initial="2", md="3", lg="6"),
+            columns=rx.breakpoints(initial="2", md="3", xl="6"),
             spacing="3",
             class_name="metrics-grid",
         ),

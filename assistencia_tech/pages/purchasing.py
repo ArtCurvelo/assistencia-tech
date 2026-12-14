@@ -36,7 +36,7 @@ def _draft_row(row) -> rx.Component:
         rx.table.cell(row["label"]),
         rx.table.cell(row["quantity"]),
         rx.table.cell(row["cost_text"]),
-        rx.table.cell(row["subtotal"]),
+        rx.table.cell(row["subtotal"], class_name="money-cell"),
         rx.table.cell(small_button("Remover", "danger", on_click=S.remove_line(row["part_id"]))),
     )
 
@@ -47,7 +47,7 @@ def _purchase_row(row) -> rx.Component:
         rx.table.cell(row["supplier"]),
         rx.table.cell(rx.text(row["status"], class_name=row["status_class"])),
         rx.table.cell(rx.text(row["items"], class_name="tiny")),
-        rx.table.cell(row["total"]),
+        rx.table.cell(row["total"], class_name="money-cell"),
         rx.table.cell(rx.text(row["created"], rx.cond(row["received"] != "", rx.text("Recebido em ", row["received"],
                                                                                      class_name="muted tiny")))),
         rx.table.cell(rx.cond(row["note"] != "", rx.text(row["note"], class_name="muted tiny"), "—")),

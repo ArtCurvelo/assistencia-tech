@@ -10,6 +10,8 @@ from ..components import (
     dialog_actions,
     field,
     form_dialog,
+    list_summary,
+    list_toolbar,
     options_select,
     panel,
     panel_header,
@@ -88,15 +90,17 @@ def equipment_page() -> rx.Component:
             ),
         ),
         panel(
-            panel_header(
-                "Equipamentos cadastrados",
-                options_select("kind_filter", [{"value": ALL_KINDS, "label": "Todos os tipos"}]
-                               + [{"value": k, "label": k} for k in EQUIPMENT_KINDS], "Tipo",
-                               value=EquipmentState.kind_filter, on_change=EquipmentState.set_kind_filter),
+            panel_header("Equipamentos cadastrados"),
+            list_toolbar(
                 rx.input(value=EquipmentState.search, on_change=EquipmentState.set_search,
                          placeholder="Buscar cliente, marca, modelo ou série…", class_name="input search-input",
                          aria_label="Buscar equipamentos"),
+                options_select("kind_filter", [{"value": ALL_KINDS, "label": "Todos os tipos"}]
+                               + [{"value": k, "label": k} for k in EQUIPMENT_KINDS], "Tipo",
+                               value=EquipmentState.kind_filter, on_change=EquipmentState.set_kind_filter),
             ),
+            list_summary(EquipmentState.equipment_summary, EquipmentState.has_equipment_filters,
+                         EquipmentState.clear_filters),
             table(["Cliente", "Tipo", "Marca/modelo", "Nº de série", "Ordens", "Ações"],
                   EquipmentState.filtered_equipment, _row, "Nenhum equipamento encontrado."),
         ),

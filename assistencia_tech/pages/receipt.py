@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..components import data_error_alert, logo, public_page
+from ..components import data_error_alert, logo, lookup_result, public_page
 from ..state.receipt import PortalReceiptState, ReceiptState, TrackingLinkState
 from .public import tracking_box
 
@@ -123,13 +123,15 @@ def _receipt_page(state, back_label: str) -> rx.Component:
             class_name="receipt-toolbar no-print",
         ),
         rx.box(data_error_alert(), class_name="no-print"),
-        rx.cond(
+        lookup_result(
             state.found,
+            state.missing,
+            state.data_error,
             _sheet(state),
-            rx.cond(state.data_error == "",
-                    rx.box(rx.heading("Ordem não encontrada", size="5"),
-                           rx.text("Confira o código da ordem de serviço.", class_name="muted"),
-                           class_name="receipt-toolbar")),
+            rx.box(rx.heading("Ordem não encontrada", size="5"),
+                   rx.text("Confira o código da ordem de serviço.", class_name="muted"),
+                   class_name="receipt-toolbar"),
+            "Carregando o comprovante…",
         ),
         class_name="receipt-page",
     )
